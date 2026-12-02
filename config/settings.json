@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "theme": "light/dark",
   "defaultProvider": "opencode",
   "defaultModel": "claude-sonnet-5-5",
@@ -38,21 +38,12 @@
     "npm:@tintinweb/pi-subagents",
     "npm:subagents-pi",
     "npm:statusline-pi",
-    "npm:advisor-pi",
-    "npm:pi-devin-plus"
+    "npm:@buyong/pi-devin",
+    "npm:pi-farm"
   ],
   "enabledModels": [
-    "omniroute/ollamacloud/deepseek-v4.1-flash",
     "opencode-go/deepseek-v4.1-flash",
-    "opencode-go/kimi-k3",
-    "opencode-go/qwen3.8-max",
-    "opencode-go/glm-5.3",
-    "deepseek/deepseek-flash",
-    "openai-codex/gpt-5.6-luna",
-    "openai-codex/gpt-5.6-sol",
-    "openai-codex/gpt-6-astra",
-    "openai-codex/gpt-5.6-terra",
-    "omniroute/**"
+    "devin/swe-2.1"
   ],
   "thinkingBudgets": {
     "medium": 10240,
@@ -159,12 +150,13 @@
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.17.0",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.0",
     "{\"source\":\"npm:@tmustier/pi-session-recap\",\"scope\":\"user\"}": "0.6.1",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.2",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
     "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.2",
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.0"
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.4",
+    "{\"source\":\"npm:@buyong/pi-devin\",\"scope\":\"user\"}": "0.1.17"
   },
   "notices": {
     "cacheMisses": true,

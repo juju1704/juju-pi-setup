@@ -6466,7 +6466,7 @@
         },
         {
           "id": "unc/turboderp/Qwen3.8-27B-exl3",
-          "name": "Qwen3.8 27B exl3 (🆓 Free)",
+          "name": "Qwen3.8 27B exl3 (\ud83c\udd93 Free)",
           "reasoning": true,
           "input": [
             "text"
@@ -6724,6 +6724,49 @@
           },
           "contextWindow": 1000000,
           "maxTokens": 65536
+        }
+      ]
+    },
+    "opencode-go": {
+      "name": "opencode-go",
+      "baseUrl": "https://opencode.ai/zen/go/v1",
+      "api": "openai-completions",
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash-256k",
+          "name": "DeepSeek V4.1 Flash 256K (bots)",
+          "api": "openai-completions",
+          "provider": "opencode-go",
+          "baseUrl": "https://opencode.ai/zen/go/v1",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": "max"
+          },
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cacheRead": 0.003,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "maxTokensField": "max_tokens",
+            "requiresReasoningContentOnAssistantMessages": true,
+            "thinkingFormat": "deepseek"
+          },
+          "contextWindow": 262144,
+          "maxTokens": 131072
         }
       ]
     }

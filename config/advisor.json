@@ -8,6 +8,8 @@
   "advisorTrackedFileContent": true,
   "advisorUntrackedContent": true,
   "gateFailureMode": "warn-and-continue",
-  "advisor": "omniroute/ollama-cloud/deepseek-v4.1-flash",
-  "executor": "devin/swe-2"
+  "advisor": "opencode/deepseek-v4.1-flash",
+  "executor": "devin/swe-2-1",
+  "advisorFallbackModel": "opencode/big-pickle",
+  "executorEffort": "low"
 }
