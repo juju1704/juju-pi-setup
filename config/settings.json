@@ -39,7 +39,10 @@
     "npm:subagents-pi",
     "npm:statusline-pi",
     "npm:@buyong/pi-devin",
-    "npm:pi-farm"
+    {
+      "source": "npm:pi-farm",
+      "extensions": []
+    }
   ],
   "enabledModels": [
     "opencode-go/deepseek-v4.1-flash",

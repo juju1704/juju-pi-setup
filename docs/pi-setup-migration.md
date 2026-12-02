@@ -56,7 +56,9 @@ pi auth check --provider opencode
 6. Sau mỗi `pi update`: `node scripts/pi-setup-patch-extensions.mjs` (vá stale-ctx
    của pi-footer; goal-x 0.32.x đã
    fix upstream nên script tự nhận diện; riêng `node-notifier` phải vá lại mỗi lần
-   `pi update --extensions` vì `@pi-unipi/notify` kéo `node-notifier@^12` ESM-only).
+   `pi update --extensions` vì `@pi-unipi/notify` kéo `node-notifier@^12` ESM-only) và
+   `node scripts/pi-farm-pp-tmux-sync.mjs` (sinh lại bản copy `pp-tmux`, tool
+   `todo` của pi-farm đã đổi thành `pp_todo` để không trùng `@99percentpeople/pi-todo`).
 7. Headless server: `pi-browser-use` + `pi-computer-use` **không** nằm trong manifest —
    duyệt web dùng `pi-smart-fetch`/`pi-web-access`. Muốn browser tool thật: cài
    `google-chrome-stable` rồi thêm lại `npm:pi-browser-use` vào `settings.json`.
@@ -86,6 +88,7 @@ pi auth check --provider opencode
 | Extension issue về peerDependencies của pi-smart-fetch | package khai báo host dep trong `dependencies` (upstream bug, đã vá local) | vá lại sau `npm reinstall`: chuyển `@earendil-works/pi-tui`, `@sinclair/typebox` sang `peerDependencies: "*"` |
 | `/reload` giết pi với "extension ctx is stale" | pi-footer chưa vá | `node scripts/pi-setup-patch-extensions.mjs` |
 | `Failed to load extension … node-notifier/index.js … valid "main" entry` | `node-notifier` 12.x là ESM-only (không có `main`) → resolver kiểu cũ của pi/jiti không resolve được, `@pi-unipi/notify` chết | `node scripts/pi-setup-patch-extensions.mjs` (thêm `"main"` vào `package.json` của dependency); chạy lại sau mỗi `pi update --extensions` |
+| `Failed to load extension … Tool "todo" conflicts with …pi-todo/index.min.js` | pi-farm 0.86.12 đăng ký tool `todo` trùng `@99percentpeople/pi-todo`; pi coi trùng tên là fatal và bỏ load cả extension `pp-tmux` | `node scripts/pi-farm-pp-tmux-sync.mjs` (sinh bản copy `pp_todo`), đảm bảo settings có `{ "source": "npm:pi-farm", "extensions": [] }`, rồi `/reload`; chạy lại sau mỗi `pi update pi-farm` |
 | Icon statusline thành ◆/✦/`?` | terminal không dùng Nerd Font | cài Nerd Font **Mono** hoặc đổi `iconMode` |
 | `advisor.json` warning "unrecognized keys" | key sai chính tả bị nuốt lặng | `node scripts/pi-setup-verify-advisor.mjs --live` |
 | Warning PILENS_CFG_0003/0001 trong repo | file config trùng basename reserved của pi-lens | đừng đặt `pi-lens.json`/`pi-lsp.json`/`.pi-lens.json` trong config/ |

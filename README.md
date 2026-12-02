@@ -71,6 +71,7 @@ juju-pi-setup/
 │   ├── pi-setup-verify-advisor.mjs  validate advisor.json theo schema thật của pi-advisor-flow
 │   ├── pi-lens-compact-lsp-status.mjs  vá bundle pi-lens để status LSP gọn (xem ghi chú)
 │   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x) + node-notifier main
+│   ├── pi-farm-pp-tmux-sync.mjs        sinh bản copy pp-tmux đổi tool `todo` → `pp_todo`
 │   └── install-reverse-skill.sh        symlink pack reverse-skill vào juju-agent-skills + claude
 ├── backups/
 │   └── pi-setup-portable.tar.gz     bundle sẵn sàng tải (đã lọc)
@@ -435,6 +436,38 @@ node scripts/pi-setup-patch-extensions.mjs --check   # báo trạng thái: 0 = �
 
 > ⚠ Vá nằm trong `node_modules` → **chạy lại sau mỗi `pi update`** hoặc cài lại package.
 
+### `pi-farm-pp-tmux-sync.mjs`
+
+`pi-farm` đăng ký tool `todo`, trùng tên với tool `todo` của `@99percentpeople/pi-todo`.
+pi coi trùng tên tool giữa hai extension là fatal (`detectExtensionConflicts`) → không
+load được `pi-farm/extensions/pp-tmux.js`:
+
+```text
+Error: Failed to load extension ".../pi-farm/extensions/pp-tmux.js":
+Tool "todo" conflicts with .../@99percentpeople/pi-todo/index.min.js
+```
+
+Cách xử lý: extension gốc của pi-farm bị tắt bằng settings, package vẫn cài (CLI `pp`
+còn nguyên), và một **bản copy cục bộ** `config/extensions/pi-farm-pp-tmux.js` giữ toàn
+bộ `/pp-*` command + tool `schedule` + panel, chỉ đổi tool thành `pp_todo`:
+
+```json
+{ "source": "npm:pi-farm", "extensions": [] }
+```
+
+```bash
+node scripts/pi-farm-pp-tmux-sync.mjs           # sinh lại bản copy từ package đang cài
+node scripts/pi-farm-pp-tmux-sync.mjs --check   # 0 = khớp pi-farm hiện tại, 1 = cần sync
+```
+
+Script tự rewrite import `../src/*` → `../npm/node_modules/pi-farm/src/*` (tương đối với
+chính file extension, không hard-code `$HOME`), đổi tên tool, rồi validate (import target
+tồn tại, `node --check`). Anchor không khớp hoặc validate fail → exit 2 và **không** ghi
+(file cũ giữ nguyên). Idempotent; cảnh báo nếu settings vẫn bật bundled extension.
+
+> ⚠ Bản copy import `src/*` **sống** từ package pi-farm → **chạy lại sau mỗi
+> `pi update pi-farm`**, rồi `/reload` trong pi.
+
 ### `pi-setup-backup.sh`
 
 ```bash
@@ -532,6 +565,9 @@ cài lại global cho version đó.
 - **Vá `pi-footer`/`node-notifier` nằm trong `node_modules`** → chạy lại `pi-setup-patch-extensions.mjs`
 sau mỗi `pi update` (riêng `node-notifier` mất vá mỗi khi `@pi-unipi/notify` được cài lại,
 vì `node-notifier@^12` là ESM-only — xem mục Troubleshooting trong `docs/pi-setup-migration.md`).
+- **Bản copy `pp-tmux` (tool `pp_todo`)** import `src/*` sống từ package `pi-farm` →
+chạy lại `pi-farm-pp-tmux-sync.mjs` sau mỗi `pi update pi-farm`; script fail (exit 2) thay
+vì ghi file hỏng khi upstream đổi cấu trúc.
 
 ---
 
