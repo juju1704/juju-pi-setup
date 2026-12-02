@@ -51,7 +51,7 @@ pi auth check --provider opencode-go   # và /login trong pi cho từng provider
 > và `@injaneity/pi-computer-use` **đã bị gỡ** khỏi manifest (cần Chrome/desktop) —
 > duyệt web dùng `pi-smart-fetch` + `pi-web-access` thay thế.
 
-Chi tiết đầy đủ: **[`docs/pi-setup-migration.md`](./docs/pi-setup-migration.md)**.
+Chi tiết đầy đủ: [**`docs/pi-setup-migration.md`**](./docs/pi-setup-migration.md).
 
 ---
 
@@ -70,7 +70,7 @@ juju-pi-setup/
 │   ├── pi-setup-restore.sh          dựng lại setup trên máy mới
 │   ├── pi-setup-verify-advisor.mjs  validate advisor.json theo schema thật của pi-advisor-flow
 │   ├── pi-lens-compact-lsp-status.mjs  vá bundle pi-lens để status LSP gọn (xem ghi chú)
-│   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x) + advisor-pi + node-notifier main
+│   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x) + node-notifier main
 │   └── install-reverse-skill.sh        symlink pack reverse-skill vào juju-agent-skills + claude
 ├── backups/
 │   └── pi-setup-portable.tar.gz     bundle sẵn sàng tải (đã lọc)
@@ -80,7 +80,6 @@ juju-pi-setup/
     │                                (có path tuyệt đối: extension opencode-console,
     │                                 thư mục skills — xem mục tương ứng)
     ├── advisor.json                 config pi-advisor-flow (ở gốc config dir)
-    ├── advisor-pi-preferences/      prefs của advisor-pi (model + thinking level)
     ├── pi-lens-config.json          config pi-lens — nằm ở ~/.pi-lens/, NGOÀI config dir
     ├── external-configs.txt         manifest: file nào đi về đâu khi restore
     ├── APPEND_SYSTEM.md             system prompt bổ sung
@@ -99,13 +98,15 @@ juju-pi-setup/
 
 ### Không nằm trong repo (do tool khác sinh, tự cài lại được)
 
-| Loại trừ | Sinh bởi | Vì sao |
-|---|---|---|
-| `extensions/orca-*.ts` (3 file) | Orca (`@orca-managed-pi-extension`) | glue tích hợp Orca; Orca tự sinh khi quản pi |
-| `extensions/agentkit-*/` | AgentKit (`ak`) | hook đã sinh + cache chứa **path tuyệt đối**; `ak` tự cài lại |
-| `extensions/devin/` | setup Devin local viết tay | copy cũ của pi-devin-local; đã xoá — `pi-devin-plus` (npm) đăng ký provider `devin`, copy local sẽ đè package nếu quay lại |
-| `missions/`, `memory/`, `skills/` | pi / AgentKit | state theo máy, không phải setup |
-| `~/.pi/agent/agents/`, `rules/` | AgentKit | tự cài lại khi `ak` chạy |
+
+| Loại trừ                          | Sinh bởi                            | Vì sao                                                                                   |
+| --------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `extensions/orca-*.ts` (3 file)   | Orca (`@orca-managed-pi-extension`) | glue tích hợp Orca; Orca tự sinh khi quản pi                                             |
+| `extensions/agentkit-*/`          | AgentKit (`ak`)                     | hook đã sinh + cache chứa **path tuyệt đối**; `ak` tự cài lại                            |
+| `extensions/devin/`               | setup Devin local viết tay          | `@buyong/pi-devin` (npm) đăng ký provider `devin`, copy local sẽ đè package nếu quay lại |
+| `missions/`, `memory/`, `skills/` | pi / AgentKit                       | state theo máy, không phải setup                                                         |
+| `~/.pi/agent/agents/`, `rules/`   | AgentKit                            | tự cài lại khi `ak` chạy                                                                 |
+
 
 ### `.pi-setup-exclude`
 
@@ -163,35 +164,36 @@ EXTERNAL_CONFIGS=(
 
 ## 27 extension trong snapshot
 
-| # | Package | Chức năng |
-|---|---|---|
-| 1 | `pi-web-access` | web search, fetch URL, clone repo GitHub, đọc PDF, hiểu YouTube + video local |
-| 2 | `pi-mcp-adapter` | MCP adapter (xem mục xung đột `builtin:mcp` bên dưới) |
-| 3 | `pi-subagents` | subagent delegation + workflow đa-agent |
-| 4 | `@tintinweb/pi-subagents` | subagent bổ sung (song song với pi-subagents) |
-| 5 | `subagents-pi` | panel/statusline subagent |
-| 6 | `pi-goal-x` | `/goal`: goal planning, progress bền, auditor kiểm hoàn thành |
-| 7 | `pi-background-tasks` | background shell task, agent ủy quyền read-only, run có attest |
-| 8 | `pi-model-fallback` | đổi sang model fallback theo **rule** (provider/model + HTTP 429/5xx) khi provider lỗi |
-| 9 | `@narumitw/pi-usage` | hiển thị usage tài khoản |
-| 10 | `pi-simplify` | review code vừa đổi: clarity, consistency, maintainability |
-| 11 | `pi-footer` | statusline nhiều hàng, tùy biến (repo này đang dùng) |
-| 12 | `pi-powerline-footer` | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`) |
-| 13 | `statusline-pi` | statusline bổ sung |
-| 14 | `pi-memory` | memory + semantic search (qmd) trên daily log / long-term / scratchpad |
-| 15 | `pi-worktree` | quản lý git worktree, workspace cô lập 1 lệnh |
-| 16 | `@99percentpeople/pi-todo` | todo nguyên tử tối giản: xoá bằng omission, sống qua compaction |
-| 17 | `@juicesharp/rpiv-ask-user-question` | hỏi user bằng questionnaire trắc nghiệm thay vì đoán |
-| 18 | `@juicesharp/rpiv-btw` | `/btw`: hỏi nhanh 1 câu bằng main model không làm bẩn hội thoại |
-| 19 | `@pi-unipi/notify` | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup) |
-| 20 | `pi-smart-fetch` **(pin 0.3.17)** | `web_fetch` giả TLS fingerprint desktop + defuddle extraction |
-| 21 | `pi-advisor-flow` | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
-| 22 | `advisor-pi` | tool `advisor` riêng + prefs tại `advisor-pi-preferences/` |
-| 23 | `@tmustier/pi-session-recap` | recap "while you were away" khi quay lại session |
-| 24 | `pi-lens` | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter |
-| 25 | `@pinet/model-aware-compaction` | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này |
-| 26 | `pi-multix` | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`) |
-| 27 | `pi-devin-plus` | Devin/Cognition models làm provider `devin` — login qua Devin CLI, catalog sống, thinking levels |
+
+| #   | Package                              | Chức năng                                                                                                         |
+| --- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | `pi-web-access`                      | web search, fetch URL, clone repo GitHub, đọc PDF, hiểu YouTube + video local                                     |
+| 2   | `pi-mcp-adapter`                     | MCP adapter (xem mục xung đột `builtin:mcp` bên dưới)                                                             |
+| 3   | `pi-subagents`                       | subagent delegation + workflow đa-agent                                                                           |
+| 4   | `@tintinweb/pi-subagents`            | subagent bổ sung (song song với pi-subagents)                                                                     |
+| 5   | `subagents-pi`                       | panel/statusline subagent                                                                                         |
+| 6   | `pi-goal-x`                          | `/goal`: goal planning, progress bền, auditor kiểm hoàn thành                                                     |
+| 7   | `pi-background-tasks`                | background shell task, agent ủy quyền read-only, run có attest                                                    |
+| 8   | `pi-model-fallback`                  | đổi sang model fallback theo **rule** (provider/model + HTTP 429/5xx) khi provider lỗi                            |
+| 9   | `@narumitw/pi-usage`                 | hiển thị usage tài khoản                                                                                          |
+| 10  | `pi-simplify`                        | review code vừa đổi: clarity, consistency, maintainability                                                        |
+| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (repo này đang dùng)                                                              |
+| 12  | `pi-powerline-footer`                | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`)                                                   |
+| 13  | `statusline-pi`                      | statusline bổ sung                                                                                                |
+| 14  | `pi-memory`                          | memory + semantic search (qmd) trên daily log / long-term / scratchpad                                            |
+| 15  | `pi-worktree`                        | quản lý git worktree, workspace cô lập 1 lệnh                                                                     |
+| 16  | `@99percentpeople/pi-todo`           | todo nguyên tử tối giản: xoá bằng omission, sống qua compaction                                                   |
+| 17  | `@juicesharp/rpiv-ask-user-question` | hỏi user bằng questionnaire trắc nghiệm thay vì đoán                                                              |
+| 18  | `@juicesharp/rpiv-btw`               | `/btw`: hỏi nhanh 1 câu bằng main model không làm bẩn hội thoại                                                   |
+| 19  | `@pi-unipi/notify`                   | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup)            |
+| 20  | `pi-smart-fetch` **(pin 0.3.17)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
+| 21  | `pi-advisor-flow`                    | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
+| 23  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
+| 24  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
+| 25  | `@pinet/model-aware-compaction`      | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này                                    |
+| 26  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
+| 27  | `@buyong/pi-devin`                   | Devin/Cognition models làm provider `devin` — OAuth qua `/login`, catalog sống, thinking levels, quota `/devin`   |
+
 
 > Version **chỉ để tham khảo tại thời điểm snapshot**; source of truth là `config/settings.json`.
 > Chỉ `pi-smart-fetch` pin cứng, còn lại float → máy mới lấy bản mới nhất. Pin trong
@@ -203,43 +205,44 @@ Cả hai đăng ký `/mcp` → `settings.json` có `"extensions": ["-builtin:mcp
 bản built-in, giữ `pi-mcp-adapter` (đầy đủ hơn: quản qua `mcp.json` + tool `mcp__*`).
 Xoá dòng đó nếu muốn dùng built-in.
 
-### `pi-devin-plus`: provider `devin` qua Devin CLI
+### `@buyong/pi-devin`: provider `devin` qua OAuth
 
-Devin **local** trên máy này gồm hai phần tách biệt: CLI `devin` (binary) và package
-`pi-devin-plus` (cầu nối thành provider trong pi). CLI không nằm trong backup — cài lại
-bằng installer của Devin, rồi pi chỉ cần credential của CLI.
+`@buyong/pi-devin` đăng ký provider
+`devin` trong pi. Khác bản cũ ở chỗ **không cần Devin CLI**: login OAuth trực tiếp
+trong pi — `/login` → Sign in with an account → **Devin** (browser hoặc manual
+code; API key/session token không được chấp nhận).
 
-```bash
-# 1) CLI (self-updating, cài vào ~/.local/share/devin/cli/_versions/)
-curl -fsSL https://cli.devin.ai/install.sh | bash   # → ~/.local/bin/devin
-devin auth login                                    # device flow → ~/.local/share/devin/credentials.toml
-devin models | head                                 # catalog sống theo account
-devin doctor                                        # 3 check: subagent profiles / otel / auth
-```
+- `/model` liệt kê các family theo account, suffix `[devin]`; thinking level chọn
+qua `/thinking` (ví dụ SWE-2: medium/high/max). Catalog sống — không pin trong
+`models.json`, nên backup không mang theo catalog.
+- `/devin` — màn hình quota (daily/weekly remaining) + usage trong session;
+toggle "Recommended models only" và "Usage in status line".
+- `/devin-fusion` — Devin Fusion: lead model giao việc cho sidekick model qua
+tool `devin_sidekick`.
+- Yêu cầu Node.js ≥ 22.19.0; account Devin phải được phép dùng Devin CLI và còn quota.
+- **Không** cài chung với `pi-devin`, `pi-devin-local`,
+`pi-devin-auth`, `pi-devin-oauth` — tất cả đều đăng ký provider `devin` và đè
+lẫn nhau. Cũng không đặt copy tay nào vào `~/.pi/agent/extensions/devin/`
+(lý do loại trừ ở bảng trên): pi auto-load thư mục đó và nó sẽ đè package.
 
-Trong pi: `/login devin` (tái dùng credential CLI/Desktop) rồi `/model devin/<family>`.
-
-- `/devin-status` — trạng thái CLI + auth; `/devin-refresh` — reload catalog;
-  thinking level (medium/high/max) map sang variant `swe-*` tương ứng.
-- Catalog lấy sống từ `devin models list` (hiện ~56 family; `swe-2-1*` free tier,
-  `adaptive` tính phí) — không pin trong `models.json`, nên backup không mang theo catalog.
-- **Không** cài chung với `pi-devin`, `pi-devin-local`, `pi-devin-auth`,
-  `pi-devin-oauth` — tất cả đều đăng ký provider `devin` và đè lẫn nhau. Cũng
-  không đặt copy tay nào vào `~/.pi/agent/extensions/devin/` (lý do loại trừ ở
-  bảng trên): pi auto-load thư mục đó và nó sẽ đè package.
+Devin CLI (binary `devin` tại `~/.local/bin/devin`, credential
+`~/.local/share/devin/credentials.toml`) vẫn còn trên máy cho Orca/dùng riêng,
+nhưng pi không còn phụ thuộc nó.
 
 Phần **không** backup (đều là state/secret theo máy):
 
-| Path | Nội dung | Cách dựng lại |
-| --- | --- | --- |
-| `~/.local/share/devin/credentials.toml` | `windsurf_api_key`, API host | `devin auth login` |
-| `~/.config/devin/config.json` + `~/.config/devin/cli/config.json` | `org_id`, theme, hooks (Orca tự chèn `SessionStart`/`UserPromptSubmit`) | `devin setup` / tự sinh khi chạy |
-| `~/.local/share/devin/cli/` | `sessions.db`, transcripts, plugins, trusted workspaces | state — không migrate |
-| `~/.agents/skills/` | skill dùng chung Devin + Orca | cài lại bằng AgentKit `ak` / symlink pack |
+
+| Path                                                              | Nội dung                                                                | Cách dựng lại                             |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| `~/.local/share/devin/credentials.toml`                           | `windsurf_api_key`, API host                                            | `devin auth login`                        |
+| `~/.config/devin/config.json` + `~/.config/devin/cli/config.json` | `org_id`, theme, hooks (Orca tự chèn `SessionStart`/`UserPromptSubmit`) | `devin setup` / tự sinh khi chạy          |
+| `~/.local/share/devin/cli/`                                       | `sessions.db`, transcripts, plugins, trusted workspaces                 | state — không migrate                     |
+| `~/.agents/skills/`                                               | skill dùng chung Devin + Orca                                           | cài lại bằng AgentKit `ak` / symlink pack |
+
 
 MCP `devin` trong `~/.pi/agent/mcp.json` (`https://mcp.devin.ai/mcp`) là kênh **khác**:
 đọc `DEVIN_API_KEY` từ env để điều khiển phiên cloud, không liên quan credential CLI mà
-`pi-devin-plus` dùng.
+`@buyong/pi-devin` dùng.
 
 ### OpenCode Console (`@opencode/console`)
 
@@ -258,11 +261,11 @@ npx -y @opencode/console setup pi --keep-provider  # không đổi provider ký 
 Nó ghi hai chỗ:
 
 - `~/.pi/agent/settings.json`: thêm **path tuyệt đối** `~/.local/share/opencode-console/cli/pi-extension.js`
-  vào `extensions[]`, đặt `defaultProvider: "opencode"` + `defaultModel: "claude-sonnet-5-5"`,
-  và snapshot file cũ thành `settings.json.opencode-console.bak`. Giá trị gốc được lưu
-  trong `pi.json` để `--remove` khôi phục.
+vào `extensions[]`, đặt `defaultProvider: "opencode"` + `defaultModel: "claude-sonnet-5-5"`,
+và snapshot file cũ thành `settings.json.opencode-console.bak`. Giá trị gốc được lưu
+trong `pi.json` để `--remove` khôi phục.
 - `~/.local/share/opencode-console/`: `credential.json`, `pi.json`, `pi/skills.json`,
-  `cli/` (bản CLI tự cài + `pi-extension.js`) — **không** nằm trong backup vì chứa credential.
+`cli/` (bản CLI tự cài + `pi-extension.js`) — **không** nằm trong backup vì chứa credential.
 
 Hệ quả cho backup/restore: `config/settings.json` mang một path tuyệt đối
 (`/home/juju/...`). Trên máy mới, chạy lại `npx @opencode/console setup pi` để nó ghi lại
@@ -348,17 +351,13 @@ Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng rule ch
 
 ---
 
-## `pi-advisor-flow` và `advisor-pi` — 2 extension advisor khác nhau
+## `pi-advisor-flow` — extension advisor duy nhất
 
-**Đừng nhầm:** trong snapshot có *hai* extension advisor độc lập:
-
-- **`pi-advisor-flow`**: config `~/.pi/agent/advisor.json` (gốc config dir), review gate
-  tự động. Validate bằng `scripts/pi-setup-verify-advisor.mjs` — extension nuốt key lạ
-  không lỗi, chỉ notify "preserved but ignored" → key sai chính tả **trông như đã config
-  nhưng không có tác dụng**. Script replay đúng 2 check extension chạy lúc load.
-- **`advisor-pi`**: prefs ở `~/.pi/agent/advisor-pi-preferences/` — mỗi setting 1 file
-  (`model.json`, `thinkingLevel.json`, `maxUses.json`, …). Dòng `advisor:<model> <level>`
-  trên footer là của extension này; sửa `advisor.json` không ảnh hưởng nó.
+Setup chỉ giữ **`pi-advisor-flow`**: config `~/.pi/agent/advisor.json` (gốc config dir),
+review gate tự động. Validate bằng `scripts/pi-setup-verify-advisor.mjs` — extension nuốt
+key lạ không lỗi, chỉ notify "preserved but ignored" → key sai chính tả **trông như đã config
+nhưng không có tác dụng**. Script replay đúng 2 check extension chạy lúc load.
+(`advisor-pi` đã gỡ: nó đọc `advisor-pi-preferences/` riêng và gây nhầm file config.)
 
 ```bash
 node scripts/pi-setup-verify-advisor.mjs          # validate file trong repo
@@ -383,11 +382,11 @@ pi không có LSP built-in → phải là extension. Config **ngoài** config di
 ```
 
 - `format`/`autofix` **false** — package mặc định `true` nghĩa là nó format và apply
-  quickfix lên code bạn sửa; chỉ bật khi muốn.
+quickfix lên code bạn sửa; chỉ bật khi muốn.
 - `ui.compactLspStatus` **true** — pi-lens ≥4.4 có sẵn option này (issue #3099):
-  status `LSP ✓`/`LSP ✗` thay vì liệt kê tên server. Với bản ≤4.1.x phải vá bundle
-  bằng `scripts/pi-lens-compact-lsp-status.mjs` (script dừng exit 1/2 khi bundle đổi
-  shape, không đoán bừa). `npm update` ghi đè bundle → chạy lại script khi cần.
+status `LSP ✓`/`LSP ✗` thay vì liệt kê tên server. Với bản ≤4.1.x phải vá bundle
+bằng `scripts/pi-lens-compact-lsp-status.mjs` (script dừng exit 1/2 khi bundle đổi
+shape, không đoán bừa). `npm update` ghi đè bundle → chạy lại script khi cần.
 
 ---
 
@@ -397,18 +396,17 @@ Hai nút độc lập, gộp làm một là cách để session chết với
 `Compaction failed: generation hit the token cap`:
 
 - **Khi nào compact**: extension local `config/extensions/compaction-policy.ts` —
-  **40%** cửa sổ cho model ≥500K context, **75%** cho model nhỏ hơn, nghỉ 60s giữa các
-  request và **backoff 10 phút** sau compaction lỗi (để không re-arm ~500K token
-  summarization ngay turn kế).
-- **Summary được dài bao nhiêu**: pi core — `min(floor(0.8 × compaction.reserveTokens),
-  model.maxTokens)`. Default `reserveTokens: 16384` → cap summary **13,107 token**;
-  UPDATE summarization của pi tăng đơn điệu nên session dài vượt cap → fail.
+**40%** cửa sổ cho model ≥500K context, **75%** cho model nhỏ hơn, nghỉ 60s giữa các
+request và **backoff 10 phút** sau compaction lỗi (để không re-arm ~500K token
+summarization ngay turn kế).
+- **Summary được dài bao nhiêu**: pi core — `min(floor(0.8 × compaction.reserveTokens), model.maxTokens)`. Default `reserveTokens: 16384` → cap summary **13,107 token**;
+UPDATE summarization của pi tăng đơn điệu nên session dài vượt cap → fail.
 - Snapshot ship `compaction.modelOverrides` với `reserveTokens: 60000` (→ cap ~48K)
-  cho các model cửa sổ ≥500K trong `enabledModels`. `reserveTokens` global giữ 16384
-  vì nó còn là native trigger reserve — phải nhỏ cho cửa sổ nhỏ.
+cho các model cửa sổ ≥500K trong `enabledModels`. `reserveTokens` global giữ 16384
+vì nó còn là native trigger reserve — phải nhỏ cho cửa sổ nhỏ.
 - `@pinet/model-aware-compaction` cài nhưng **tắt** (`enabled: false`): rule trùng 2
-  ngưỡng trên, và khi lỗi nó re-arm ngay (`onError` xoá `triggeredModelKey`) → retry
-  summarization đắt tiền mỗi turn.
+ngưỡng trên, và khi lỗi nó re-arm ngay (`onError` xoá `triggeredModelKey`) → retry
+summarization đắt tiền mỗi turn.
 
 ---
 
@@ -422,12 +420,13 @@ bằng snapshot + cảnh báo stderr. Script vá dừng exit 2 thay vì đoán k
 `/reload` invalidate runner cũ; extension giữ `ctx` trong hàm render chạy sau đó ném
 `Error: This extension ctx is stale…` và pi coi đó là fatal → tiến trình chết.
 
-| Patch | Fix |
-|---|---|
-| `pi-footer` | bọc `ctx.getContextUsage()` trong render bằng try/catch, trả `[]` cho frame cũ; footer áp lại bằng ctx mới ở `session_start` kế |
-| `pi-goal-x` | 0.32.x đã fix upstream (capture `goalCwd`/`storage` lúc đăng ký widget) — script nhận dạng cả bản vá tay lẫn bản npm đã fix, vá tay cho bản ≤0.31.x |
-| `advisor-pi` | session-state entry do fallback im lặng ghi ra đè prefs model mỗi reload → re-assert provider/model/thinking từ `advisor-pi-preferences/` nếu model prefs vẫn resolve |
+
+| Patch           | Fix                                                                                                                                                                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pi-footer`     | bọc `ctx.getContextUsage()` trong render bằng try/catch, trả `[]` cho frame cũ; footer áp lại bằng ctx mới ở `session_start` kế                                                                                                                                                                 |
+| `pi-goal-x`     | 0.32.x đã fix upstream (capture `goalCwd`/`storage` lúc đăng ký widget) — script nhận dạng cả bản vá tay lẫn bản npm đã fix, vá tay cho bản ≤0.31.x                                                                                                                                             |
 | `node-notifier` | 12.x là ESM-only (chỉ `exports`, không `main`) → nhánh phân giải module kiểu cũ của pi/jiti tìm `<pkg>/index.js` và `@pi-unipi/notify` chết lúc load (`Failed to load extension … valid "main" entry`) → thêm `"main": "./dist/index.js"` vào `package.json`; resolver chuẩn vẫn dùng `exports` |
+
 
 ```bash
 node scripts/pi-setup-patch-extensions.mjs           # vá (idempotent, backup trước)
@@ -447,18 +446,22 @@ node scripts/pi-setup-patch-extensions.mjs --check   # báo trạng thái: 0 = �
 ./scripts/pi-setup-backup.sh --dry-run
 ```
 
-| Opt-in (KHÔNG mặc định) | Lấy gì |
-|---|---|
-| `--auth` | `auth.json` ⚠ chứa credential → đừng bao giờ publish artifact |
-| `--skills` | `skills/` (dereference symlink) |
-| `--hooks` | `hooks/` trong `~/.pi/agent` |
-| `--memory` | `memory/` |
-| `--missions` | `missions/` ⚠ state pi-goal-x, có thể chứa tên project |
-| `--sessions` | `sessions/` (lịch sử chat) |
 
-| Opt-out | Hiệu quả |
-|---|---|
+| Opt-in (KHÔNG mặc định) | Lấy gì                                                        |
+| ----------------------- | ------------------------------------------------------------- |
+| `--auth`                | `auth.json` ⚠ chứa credential → đừng bao giờ publish artifact |
+| `--skills`              | `skills/` (dereference symlink)                               |
+| `--hooks`               | `hooks/` trong `~/.pi/agent`                                  |
+| `--memory`              | `memory/`                                                     |
+| `--missions`            | `missions/` ⚠ state pi-goal-x, có thể chứa tên project        |
+| `--sessions`            | `sessions/` (lịch sử chat)                                    |
+
+
+
+| Opt-out           | Hiệu quả                                                     |
+| ----------------- | ------------------------------------------------------------ |
 | `--no-statusline` | Không backup config statusline → máy mới giữ layout mặc định |
+
 
 Script còn: ghi temp file rồi `mv` (artifact không hỏng khi ngắt giữa chừng) · **quét
 secret** (`sk-*`, `ghp_*`, `xox*`, `BEGIN PRIVATE KEY`, `api_key=…`) · cảnh báo symlink
@@ -468,16 +471,18 @@ config dir của pi.
 
 ### `pi-setup-restore.sh`
 
-| Option | Hiệu quả |
-|---|---|
-| `--from-config DIR` | restore từ `config/` (plain file) |
-| `--bundle FILE` | restore từ `.tar.gz` |
-| `--target DIR` | đích khác `~/.pi/agent` |
-| `--scratch` | đích thư mục tạm — diễn tập an toàn |
-| `--install` | chạy pi headless 1 lần để cài extension (~2-3 phút) |
-| `--verify` | so số extension đã cài với `settings.json` |
-| `--with-trust` | copy cả `trust.json` |
-| `--dry-run` | chỉ in, không ghi |
+
+| Option              | Hiệu quả                                             |
+| ------------------- | ---------------------------------------------------- |
+| `--from-config DIR` | restore từ `config/` (plain file)                    |
+| `--bundle FILE`     | restore từ `.tar.gz`                                 |
+| `--target DIR`      | đích khác `~/.pi/agent`                              |
+| `--scratch`         | đích thư mục tạm — diễn tập an toàn                  |
+| `--install`         | chạy pi headless 1 lần để cài extension (\~2-3 phút) |
+| `--verify`          | so số extension đã cài với `settings.json`           |
+| `--with-trust`      | copy cả `trust.json`                                 |
+| `--dry-run`         | chỉ in, không ghi                                    |
+
 
 Trước khi ghi đè, `settings.json` **và** `auth.json` (khi có trong nguồn) được snapshot
 thành `*.bak.<timestamp>`. Script đặt `trap ERR` — không bao giờ thoát im lặng.
@@ -494,13 +499,15 @@ entry router vào hai thư mục skill chuẩn của máy — không thêm entry
 ./scripts/install-reverse-skill.sh --client agents --ref v1.0.1   # chỉ juju-agent-skills, ghim tag
 ```
 
-| Option | Hiệu quả |
-|---|---|
-| `--dir DIR` | nơi clone pack (mặc định `~/juju-projects/repo/reverse-skill`) |
-| `--ref REF` | checkout tag/commit sau khi clone → cài lặp lại được |
-| `--client WHICH` | `agents` (juju-agent-skills → omp + pi) \| `claude` \| `all` (mặc định) |
-| `--no-pull` | không `git pull` khi repo đã tồn tại |
-| `--dry-run` | chỉ in |
+
+| Option           | Hiệu quả                                                              |
+| ---------------- | --------------------------------------------------------------------- |
+| `--dir DIR`      | nơi clone pack (mặc định `~/juju-projects/repo/reverse-skill`)        |
+| `--ref REF`      | checkout tag/commit sau khi clone → cài lặp lại được                  |
+| `--client WHICH` | `agents` (juju-agent-skills → omp + pi) | `claude` | `all` (mặc định) |
+| `--no-pull`      | không `git pull` khi repo đã tồn tại                                  |
+| `--dry-run`      | chỉ in                                                                |
+
 
 `settings.json` khai báo thêm thư mục skill dùng chung bằng **path tuyệt đối**
 (`skills: ["/home/juju/juju-projects/repo/juju-agent-skills/skills"]`) — trên máy mới phải
@@ -517,14 +524,14 @@ của pack, chạy riêng khi bạn muốn.
 
 - **`auth.json` không trong repo** (secret) → `/login` lại ở máy mới.
 - **`sessions/`, `missions/` không trong repo** → lịch sử không migrate; tự backup bằng
-  `--sessions`/`--missions` nếu cần.
+`--sessions`/`--missions` nếu cần.
 - **`pi-memory` cần `qmd`** → `npm i -g @tobilu/qmd` ở máy mới.
 - **`pi` cài global theo version Node** → đổi `nvm use`/`fnm use` làm mất lệnh `pi`;
-  cài lại global cho version đó.
+cài lại global cho version đó.
 - **Statusline icon cần Nerd Font** → xem mục font phía trên.
 - **Vá `pi-footer`/`node-notifier` nằm trong `node_modules`** → chạy lại `pi-setup-patch-extensions.mjs`
-  sau mỗi `pi update` (riêng `node-notifier` mất vá mỗi khi `@pi-unipi/notify` được cài lại,
-  vì `node-notifier@^12` là ESM-only — xem mục Troubleshooting trong `docs/pi-setup-migration.md`).
+sau mỗi `pi update` (riêng `node-notifier` mất vá mỗi khi `@pi-unipi/notify` được cài lại,
+vì `node-notifier@^12` là ESM-only — xem mục Troubleshooting trong `docs/pi-setup-migration.md`).
 
 ---
 

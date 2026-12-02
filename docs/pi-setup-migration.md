@@ -29,7 +29,6 @@ pi auth check --provider opencode
 | `models.json` | ✅ | provider tự khai (omniroute/…); key phải ở dạng `"$ENV_VAR"` |
 | `bin/` | ✅ | script tự viết (`sync-omniroute-models.sh`); `bin/fd` bị `--exclude` (binary theo kiến trúc máy) |
 | `advisor.json` | ✅ | config pi-advisor-flow (gốc config dir) |
-| `advisor-pi-preferences/` | ✅ | prefs của advisor-pi (footer `advisor:` là của nó) |
 | `model-fallback/config.json` | ✅ | chỉ config, không lấy `state.json` (state theo máy) |
 | `extensions/` | ✅ | extension local viết tay + statusline config |
 | `~/.pi-lens/config.json` | ✅ | qua `external-configs.txt` (ngoài config dir) |
@@ -37,7 +36,7 @@ pi auth check --provider opencode
 | `npm/` | ❌ | ~300 MB, pi tự cài |
 | `sessions/`, `missions/` | ❌ | lịch sử/state (opt-in `--sessions`/`--missions`) |
 | `memory/`, `skills/` | ❌ | state theo máy (opt-in `--memory`/`--skills`) |
-| `extensions/orca-*.ts`, `agentkit-*/`, `devin/` | ❌ | Orca/AgentKit tự sinh lại; `extensions/devin/` là copy tay của pi-devin-local — đã bỏ, `pi-devin-plus` (npm) lo phần này |
+| `extensions/orca-*.ts`, `agentkit-*/`, `devin/` | ❌ | Orca/AgentKit tự sinh lại; `extensions/devin/` là copy tay của pi-devin-local — đã bỏ, `@buyong/pi-devin` (npm) lo phần này |
 | `~/.unipi/config/notify/config.json` | ❌ | chứa token Gotify/Telegram → set lại bằng `/unipi:notify-*` |
 | `~/.multix/.env` | ❌ | credential pi-multix → tạo lại |
 | `~/.pi/devin-acp/settings.json` | ❌ | leftover của `@tian.zuo/pi-devin-acp` đã gỡ — không còn package nào đọc, xoá hẳn được |
@@ -55,14 +54,15 @@ pi auth check --provider opencode
 5. Terminal trỏ **Nerd Font Mono** (statusline `iconMode: "nerd"`) — hoặc đổi
    `iconMode` sang `emoji`/`text` trong `extensions/pi-footer.json`.
 6. Sau mỗi `pi update`: `node scripts/pi-setup-patch-extensions.mjs` (vá stale-ctx
-   của pi-footer + lỗi session-state-đè-prefs của advisor-pi; goal-x 0.32.x đã
+   của pi-footer; goal-x 0.32.x đã
    fix upstream nên script tự nhận diện; riêng `node-notifier` phải vá lại mỗi lần
    `pi update --extensions` vì `@pi-unipi/notify` kéo `node-notifier@^12` ESM-only).
 7. Headless server: `pi-browser-use` + `pi-computer-use` **không** nằm trong manifest —
    duyệt web dùng `pi-smart-fetch`/`pi-web-access`. Muốn browser tool thật: cài
    `google-chrome-stable` rồi thêm lại `npm:pi-browser-use` vào `settings.json`.
-8. Devin: cần Devin CLI signed-in (`devin auth login`) — `pi-devin-plus` tái sử dụng
-   `~/.local/share/devin/credentials.toml`, rồi `/login devin` + `/model devin/<family>` trong pi.
+8. Devin: `@buyong/pi-devin` không cần Devin CLI — trong pi chạy `/login` → Sign in
+   with an account → **Devin** (OAuth browser/manual code), rồi `/model` chọn entry
+   suffix `[devin]`. Devin CLI chỉ còn cần nếu Orca dùng.
 9. OpenCode Console: `npx @opencode/console setup pi` (login device flow rồi nó ghi lại
    entry extension theo `$HOME` mới + set `defaultProvider: opencode`). `config/settings.json`
    trong repo mang path tuyệt đối `/home/juju/...` → không dùng Console thì xoá dòng đó khỏi
@@ -85,10 +85,8 @@ pi auth check --provider opencode
 | `builtin:mcp` extension issue | built-in `mcp` và `pi-mcp-adapter` cùng đăng ký `/mcp` | `settings.json` đã có `"extensions": ["-builtin:mcp"]` — đừng xoá |
 | Extension issue về peerDependencies của pi-smart-fetch | package khai báo host dep trong `dependencies` (upstream bug, đã vá local) | vá lại sau `npm reinstall`: chuyển `@earendil-works/pi-tui`, `@sinclair/typebox` sang `peerDependencies: "*"` |
 | `/reload` giết pi với "extension ctx is stale" | pi-footer chưa vá | `node scripts/pi-setup-patch-extensions.mjs` |
-| Footer `advisor:` kẹt model khác prefs | advisor-pi replay session-state entry đã fallback đè prefs | vá: `node scripts/pi-setup-patch-extensions.mjs`; session cũ: `/advisor-pi model <provider>/<model>` |
 | `Failed to load extension … node-notifier/index.js … valid "main" entry` | `node-notifier` 12.x là ESM-only (không có `main`) → resolver kiểu cũ của pi/jiti không resolve được, `@pi-unipi/notify` chết | `node scripts/pi-setup-patch-extensions.mjs` (thêm `"main"` vào `package.json` của dependency); chạy lại sau mỗi `pi update --extensions` |
 | Icon statusline thành ◆/✦/`?` | terminal không dùng Nerd Font | cài Nerd Font **Mono** hoặc đổi `iconMode` |
-| Footer `advisor:` không đổi khi sửa `advisor.json` | đó là prefs của **advisor-pi**, file khác | sửa `advisor-pi-preferences/model.json` + `thinkingLevel.json` |
 | `advisor.json` warning "unrecognized keys" | key sai chính tả bị nuốt lặng | `node scripts/pi-setup-verify-advisor.mjs --live` |
 | Warning PILENS_CFG_0003/0001 trong repo | file config trùng basename reserved của pi-lens | đừng đặt `pi-lens.json`/`pi-lsp.json`/`.pi-lens.json` trong config/ |
 

@@ -3,7 +3,7 @@
  * pi-setup-patch-extensions.mjs — vá các lỗi trong package bên thứ ba đang cài.
  * Hai vá đầu là lỗi "stale extension ctx": pi coi MỌI truy cập vào ctx cũ là
  * lỗi fatal và GIẾT tiến trình pi (in stack trace ra shell) ở lần `/reload`
- * kế tiếp. Vá advisor-pi là lỗi logic, không liên quan stale ctx.
+ * kế tiếp.
  *
  * Cơ chế chung của ba bản vá stale-ctx: `/reload`, `newSession()`, `fork()`,
  * `switchSession()` invalidate runner cũ; extension nào giữ `ctx` trong closure của
@@ -12,16 +12,11 @@
  *
  *   Error: This extension ctx is stale after session replacement or reload.
  *
- * Bốn bản vá đang có (ba bản vá stale-ctx, một bản vá phân giải module):
+ * Ba bản vá đang có (hai bản vá stale-ctx, một bản vá phân giải module):
  *
  *   pi-footer  — `render()` gọi `collectStatuslineData(ctx, …)` → `ctx.getContextUsage()`.
  *                Vá: bọc trong try/catch, trả `[]` cho frame cũ (footer được áp lại
  *                bằng ctx mới ở `session_start` kế tiếp).
- *   advisor-pi — `restoreStateFromSession` replay session-state entry lên config ĐÃ
- *                load từ prefs; entry cũ do fallback im lặng của `ensureAdvisorModelResolves`
- *                ghi ra vẫn resolve được → đè prefs mãi (advisor kẹt model fallback sau reload).
- *                Vá: chụp provider/modelId/thinkingLevel từ prefs trước khi replay, re-assert
- *                sau replay nếu prefs model vẫn resolve.
  *
  *   pi-goal-x  — widget factory của goal truyền cho host hai getter chạy ở MỖI frame
  *                (`getSettings` → `loadGoalSettings(ctx.cwd)`, `getLedgerEvents` →
@@ -214,46 +209,6 @@ const PATCHES = [
 				throw new Error(`goal-x: thấy ${inserted} chỗ đăng ký widget (cần 2) — bản cài đã đổi cấu trúc.`);
 			}
 			return withCapture.join("\n");
-		},
-	},
-	{
-		id: "advisor-pi",
-		package: "advisor-pi",
-		file: path.join("advisor-pi", "src", "index.ts"),
-		summary: "session state entry (có thể đã fallback) đè prefs model mỗi lần reload",
-		isPatched(source) {
-			return source.includes("const preferred = { provider: config.provider, modelId: config.modelId, thinkingLevel: config.thinkingLevel };");
-		},
-		apply(source) {
-			const anchor = "config = normalizeConfig(loadPreferences(), defaultConfig(), ctx.modelRegistry, { migrateLegacyDefault: false });";
-			if (source.split(anchor).length - 1 !== 1) {
-				throw new Error(`advisor-pi: khớp anchor prefs load ${source.split(anchor).length - 1} lần, cần đúng 1 — bản cài đã đổi cấu trúc.`);
-			}
-			let lines = splitLines(source);
-			lines = replaceLines(
-				lines,
-				anchor,
-				"config = normalizeConfig(loadPreferences(), defaultConfig(), ctx.modelRegistry, { migrateLegacyDefault: false });\n" +
-					"\t\t// Preferred model/thinking from prefs must win over replayed session state: a\n" +
-					"\t\t// session-state entry saved by the silent fallback in ensureAdvisorModelResolves\n" +
-					"\t\t// would otherwise stick forever, since it still resolves and is never rewritten.\n" +
-					"\t\tconst preferred = { provider: config.provider, modelId: config.modelId, thinkingLevel: config.thinkingLevel };",
-				1,
-				"advisor-pi preferred snapshot",
-			);
-			lines = replaceLines(
-				lines,
-				"restoreStateFromSession(ctx, ctx.modelRegistry);",
-				"restoreStateFromSession(ctx, ctx.modelRegistry);\n" +
-					"\t\tif (modelResolves(ctx.modelRegistry, preferred.provider, preferred.modelId)) {\n" +
-					"\t\t\tconfig.provider = preferred.provider;\n" +
-					"\t\t\tconfig.modelId = preferred.modelId;\n" +
-					"\t\t\tconfig.thinkingLevel = preferred.thinkingLevel;\n" +
-					"\t\t}",
-				1,
-				"advisor-pi preferred reassert",
-			);
-			return lines.join("\n");
 		},
 	},
 	{

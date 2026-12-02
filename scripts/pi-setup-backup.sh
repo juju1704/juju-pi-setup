@@ -44,7 +44,7 @@ AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 # model-fallback/config.json của pi-model-fallback cũng nằm ngoài extensions/ (trong
 # thư mục model-fallback/) → liệt kê riêng. CHỈ lấy file config, KHÔNG lấy cả thư mục:
 # state.json cùng thư mục là state theo máy (entry + mốc cooldown), không phải setup.
-ITEMS_SETUP=(settings.json APPEND_SYSTEM.md models-store.json models.json advisor.json 99extensions.json advisor-pi-preferences model-fallback/config.json extensions bin)
+ITEMS_SETUP=(settings.json APPEND_SYSTEM.md models-store.json models.json advisor.json 99extensions.json model-fallback/config.json extensions bin)
 
 OUT="$ROOT/pi-setup-portable.tar.gz"
 CONFIG_DIR=""
@@ -77,7 +77,6 @@ CONFIG_CANDIDATES=(
 	"extensions/powerline-footer/theme.json|statusline (pi-powerline-footer)|yes"
 	"model-fallback/config.json|fallback (pi-model-fallback)|no"
 	"advisor.json|advisor flow (pi-advisor-flow)|no"
-	"advisor-pi-preferences|advisor (advisor-pi)|no"
 	"99extensions.json|todo (pi-todo)|no"
 )
 
@@ -533,6 +532,10 @@ if [ -n "$CONFIG_DIR" ]; then
 		name="$(basename "$entry")"
 		[ -z "$name" ] && continue
 		case "$name" in .* | "$EXTERNAL_MANIFEST") continue ;; esac
+		# Artifact external (EXT_NAME) do chính script copy vào — không phải file lạ.
+		for ext in "${EXT_NAME[@]:-}"; do
+			[ -n "$ext" ] && [ "$name" = "$ext" ] && continue 2
+		done
 		found=0
 		for item in "${INCLUDE[@]}"; do
 			# Khớp chính mục đó, hoặc là thư mục cha của một mục lồng bên trong
