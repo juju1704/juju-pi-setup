@@ -1,8 +1,8 @@
 {
   "lastChangelogVersion": "1.7.0",
   "theme": "light/dark",
-  "defaultProvider": "opencode",
-  "defaultModel": "claude-sonnet-5-5",
+  "defaultProvider": "litellm",
+  "defaultModel": "opencode_go/deepseek-v4.1-flash",
   "defaultThinkingLevel": "high",
   "defaultProjectTrust": "always",
   "tuiMode": "fullscreen",
@@ -45,8 +45,9 @@
     }
   ],
   "enabledModels": [
-    "opencode-go/deepseek-v4.1-flash",
-    "devin/swe-2.1"
+    "devin/swe-2.1",
+    "litellm/opencode_go/*",
+    "opencode-go/deepseek-v4.1-flash"
   ],
   "thinkingBudgets": {
     "medium": 10240,

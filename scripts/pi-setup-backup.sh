@@ -4,8 +4,8 @@
 #
 # Mặc định chỉ lấy SETUP (không lấy state/secret/lịch sử):
 #   settings.json (manifest toàn bộ extension), APPEND_SYSTEM.md,
-#   models-store.json, models.json (custom providers, VD omniroute),
-#   bin/ (script tự viết, VD sync-omniroute-models.sh; bin/fd bị exclude
+#   models-store.json, models.json (custom providers, VD litellm),
+#   bin/ (script tự viết, VD sync-litellm-models.sh; bin/fd bị exclude
 #   qua .pi-setup-exclude vì là binary theo kiến trúc máy),
 #   extensions/, model-fallback/config.json
 #
