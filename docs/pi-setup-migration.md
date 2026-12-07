@@ -17,7 +17,14 @@ Rồi login lại provider (`auth.json` không nằm trong repo):
 ```bash
 pi auth check --provider opencode
 # trong pi: /login cho từng provider
+
+# LiteLLM: lưu thẳng key vào auth.json (mode 600) — không cần export env
+pi auth login litellm --api-key
 ```
+
+`auth.json` là nguồn credential duy nhất cho cả pi lẫn fleet bot Orca (daemon Orca
+không thừa hưởng env của shell). Script `config/bin/sync-litellm-models.sh` cũng lấy key
+từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có trong env.
 
 ## Copy gì / không copy gì
 
@@ -26,7 +33,7 @@ pi auth check --provider opencode
 | `settings.json` | ✅ | manifest packages → pi tự cài lại |
 | `APPEND_SYSTEM.md` | ✅ | system prompt bổ sung |
 | `models-store.json` | ✅ | đỡ chờ refresh catalog model |
-| `models.json` | ✅ | provider tự khai (omniroute/…); key phải ở dạng `"$ENV_VAR"` |
+| `models.json` | ✅ | provider tự khai (omniroute/…); key ghi dạng `"$ENV_VAR"`, pi phân giải từ env rồi tới `auth.json` |
 | `bin/` | ✅ | script tự viết (`sync-omniroute-models.sh`); `bin/fd` bị `--exclude` (binary theo kiến trúc máy) |
 | `advisor.json` | ✅ | config pi-advisor-flow (gốc config dir) |
 | `model-fallback/config.json` | ✅ | chỉ config, không lấy `state.json` (state theo máy) |

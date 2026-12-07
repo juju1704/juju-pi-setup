@@ -7,11 +7,15 @@
 # no model metadata, so contextWindow/maxTokens/reasoning/input are looked up
 # from pi's models-store.json catalog by model basename (same opencode-go
 # upstream); unknown models fall back to fixed defaults.
-# Requires: curl, jq, LITELLM_API_KEY env.
+# Requires: curl, jq, and a LiteLLM key. The key comes from LITELLM_API_KEY when
+# set, otherwise from `pi auth print-api-key --provider litellm` so that
+# ~/.pi/agent/auth.json is the single source and no shell profile needs to
+# export the secret.
 # </summary>
 set -euo pipefail
 
-: "${LITELLM_API_KEY:?missing LITELLM_API_KEY}"
+LITELLM_API_KEY="${LITELLM_API_KEY:-$(pi auth print-api-key --provider litellm)}"
+: "${LITELLM_API_KEY:?missing LiteLLM key: run 'pi auth login litellm --api-key' or export LITELLM_API_KEY}"
 GATEWAY="${LITELLM_URL:-https://litellm.daohp.com}"
 OUT="${1:-$HOME/.pi/agent/models.json}"
 STORE="${PI_MODELS_STORE:-$HOME/.pi/agent/models-store.json}"
