@@ -4,13 +4,44 @@
   "autoRetry": true,
   "rules": [
     {
-      "name": "deepseek-to-deepseek-v4-flash",
-      "matchProviders": ["deepseek"],
-      "statuses": [429, 500, 502, 503, 504],
       "fallback": {
-        "provider": "deepseek",
-        "model": "deepseek-v4-flash"
-      }
+        "provider": "opencode-go",
+        "model": "deepseek-v4.1-flash"
+      },
+      "name": "litellm-deepseek-v41-flash-to-opencode-go",
+      "matchModels": [
+        {
+          "provider": "litellm",
+          "model": "opencode_go/deepseek-v4.1-flash"
+        }
+      ],
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    {
+      "fallback": {
+        "provider": "opencode-go",
+        "model": "deepseek-v4-pro"
+      },
+      "name": "litellm-deepseek-pro-to-opencode-go",
+      "matchModels": [
+        {
+          "provider": "litellm",
+          "model": "opencode_go/deepseek-v4-pro"
+        }
+      ],
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
     }
   ]
 }

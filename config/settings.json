@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "theme": "light/dark",
   "defaultProvider": "litellm",
   "defaultModel": "opencode_go/deepseek-v4.1-flash",
@@ -47,7 +47,8 @@
   "enabledModels": [
     "devin/swe-2.1",
     "litellm/opencode_go/*",
-    "opencode-go/deepseek-v4.1-flash"
+    "opencode-go/deepseek-v4.1-flash",
+    "opencode-go/deepseek-v4-pro"
   ],
   "thinkingBudgets": {
     "medium": 10240,
@@ -60,18 +61,6 @@
     "modelOverrides": {
       "opencode-go/deepseek-v4.1-flash": {
         "reserveTokens": 60000
-      },
-      "opencode-go/kimi-k3": {
-        "reserveTokens": 60000
-      },
-      "opencode-go/qwen3.8-max": {
-        "reserveTokens": 60000
-      },
-      "opencode-go/glm-5.3": {
-        "reserveTokens": 60000
-      },
-      "deepseek/deepseek-flash": {
-        "reserveTokens": 60000
       }
     }
   },
@@ -80,22 +69,6 @@
     "rules": [
       {
         "model": "opencode-go/deepseek-v4.1-flash",
-        "activeContextTokens": 400000
-      },
-      {
-        "model": "opencode-go/kimi-k3",
-        "activeContextTokens": 419430
-      },
-      {
-        "model": "opencode-go/qwen3.8-max",
-        "activeContextTokens": 400000
-      },
-      {
-        "model": "opencode-go/glm-5.3",
-        "activeContextTokens": 400000
-      },
-      {
-        "model": "deepseek/deepseek-flash",
         "activeContextTokens": 400000
       },
       {
@@ -145,7 +118,10 @@
     "/home/juju/.local/share/opencode-console/cli/pi-extension.js"
   ],
   "skills": [
-    "/home/juju/juju-projects/repo/juju-agent-skills/skills"
+    "/home/juju/juju-projects/repo/juju-agent-skills/skills",
+    "/home/juju/juju-projects/repo/argos/skills",
+    "/home/juju/juju-projects/repo/juju-daily/skills",
+    "/home/juju/juju-projects/repo/juju-chef/skills"
   ],
   "hideThinkingBlock": false,
   "extensionChangelogVersions": {
@@ -154,13 +130,13 @@
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.0",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.1",
     "{\"source\":\"npm:@tmustier/pi-session-recap\",\"scope\":\"user\"}": "0.6.1",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
-    "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.2",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.0",
+    "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.5",
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.4",
-    "{\"source\":\"npm:@buyong/pi-devin\",\"scope\":\"user\"}": "0.1.17"
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.0",
+    "{\"source\":\"npm:@buyong/pi-devin\",\"scope\":\"user\"}": "0.1.18"
   },
   "notices": {
     "cacheMisses": true,

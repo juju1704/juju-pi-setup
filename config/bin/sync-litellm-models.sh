@@ -7,24 +7,26 @@
 # no model metadata, so contextWindow/maxTokens/reasoning/input are looked up
 # from pi's models-store.json catalog by model basename (same opencode-go
 # upstream); unknown models fall back to fixed defaults.
-# Requires: curl, jq, and a LiteLLM key. The key comes from LITELLM_API_KEY when
-# set, otherwise from `pi auth print-api-key --provider litellm` so that
-# ~/.pi/agent/auth.json is the single source and no shell profile needs to
-# export the secret.
+# Only ids matching $LITELLM_KEEP_RE (default "deepseek") are kept, so the
+# gateway cannot refill the provider with models that duplicate opencode-go.
+# Requires: curl, jq, LITELLM_API_KEY env.
 # </summary>
 set -euo pipefail
 
-LITELLM_API_KEY="${LITELLM_API_KEY:-$(pi auth print-api-key --provider litellm)}"
-: "${LITELLM_API_KEY:?missing LiteLLM key: run 'pi auth login litellm --api-key' or export LITELLM_API_KEY}"
+: "${LITELLM_API_KEY:?missing LITELLM_API_KEY}"
 GATEWAY="${LITELLM_URL:-https://litellm.daohp.com}"
 OUT="${1:-$HOME/.pi/agent/models.json}"
 STORE="${PI_MODELS_STORE:-$HOME/.pi/agent/models-store.json}"
 TMP="$(mktemp)"; LIVE="$(mktemp)"
 trap 'rm -f "$TMP" "$LIVE"' EXIT
 
-IDS="$(curl -sf -m 20 -H "Authorization: Bearer $LITELLM_API_KEY" \
+KEEP_RE="${LITELLM_KEEP_RE:-deepseek}"
+
+ALL_IDS="$(curl -sf -m 20 -H "Authorization: Bearer $LITELLM_API_KEY" \
   "$GATEWAY/v1/models" | jq -r '.data[].id')"
-LISTED="$(printf '%s\n' "$IDS" | wc -l)"
+LISTED="$(printf '%s\n' "$ALL_IDS" | wc -l)"
+IDS="$(printf '%s\n' "$ALL_IDS" | grep -iE "$KEEP_RE" || true)"
+[ -n "$IDS" ] || { echo "no ids matching /$KEEP_RE/" >&2; exit 1; }
 
 while IFS= read -r id; do
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 20 \
@@ -75,4 +77,4 @@ COUNT="$(jq '.providers.litellm.models | length' "$TMP")"
 [ "$COUNT" -gt 0 ] || { echo "no live models" >&2; exit 1; }
 mv "$TMP" "$OUT"
 trap - EXIT
-echo "wrote $COUNT live litellm models (of $LISTED listed) -> $OUT"
+echo "wrote $COUNT live litellm models matching /$KEEP_RE/ (of $LISTED listed) -> $OUT"
