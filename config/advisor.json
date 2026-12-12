@@ -8,8 +8,10 @@
   "advisorTrackedFileContent": true,
   "advisorUntrackedContent": true,
   "gateFailureMode": "warn-and-continue",
-  "advisor": "devin/swe-2-1",
+  "advisor": "qwen-token-plan-individual/qwen4-max",
   "executor": "litellm/opencode_go/deepseek-v4.1-flash",
-  "advisorFallbackModel": "litellm/opencode_go/deepseek-v4-pro",
-  "executorEffort": "low"
+  "advisorFallbackModel": "litellm/opencode_go/deepseek-v4.1-flash",
+  "executorEffort": "low",
+  "advisorLogFeedback": true,
+  "advisorSessionSummary": true
 }

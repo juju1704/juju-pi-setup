@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.9.0",
   "theme": "light/dark",
   "defaultProvider": "litellm",
   "defaultModel": "opencode_go/deepseek-v4.1-flash",
@@ -24,7 +24,6 @@
     },
     "npm:pi-memory",
     "npm:pi-worktree",
-    "npm:pi-footer",
     "npm:pi-smart-fetch@0.3.17",
     "npm:@juicesharp/rpiv-btw",
     "npm:pi-advisor-flow",
@@ -38,14 +37,13 @@
     "npm:@tintinweb/pi-subagents",
     "npm:subagents-pi",
     "npm:statusline-pi",
-    "npm:@buyong/pi-devin",
     {
       "source": "npm:pi-farm",
       "extensions": []
-    }
+    },
+    "npm:pi-fast-tui"
   ],
   "enabledModels": [
-    "devin/swe-2.1",
     "litellm/opencode_go/*",
     "opencode-go/deepseek-v4.1-flash",
     "opencode-go/deepseek-v4-pro"
@@ -135,13 +133,15 @@
     "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.0",
     "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.5",
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.0",
-    "{\"source\":\"npm:@buyong/pi-devin\",\"scope\":\"user\"}": "0.1.18"
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.1"
   },
   "notices": {
     "cacheMisses": true,
     "cacheWarming": true,
     "compactionCosts": true,
     "reasoningDrops": true
+  },
+  "codemode": {
+    "mode": "only"
   }
 }

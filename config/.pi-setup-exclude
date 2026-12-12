@@ -12,14 +12,6 @@ extensions/orca-*.ts
 # AgentKit tự cài lại trên máy mới bằng `ak`, nên không thuộc repo này.
 extensions/agentkit-*
 
-# Extension do Devin/ACP quản lý — sinh lại khi host load.
-extensions/devin/
-
-# Extension do Devin/ACP quản lý — sinh lại khi host load.
-# Ghi 2 dòng: không-slash cho tar --exclude (GNU tar không khớp pattern có
-# trailing slash với member name), có-slash cho case-glob ở chế độ --config-dir.
-extensions/devin
-extensions/devin/*
 advisor-outcomes.jsonl
 advisor-outcomes-salt
 
