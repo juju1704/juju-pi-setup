@@ -39,18 +39,49 @@ từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có
 | `model-fallback/config.json` | ✅ | chỉ config, không lấy `state.json` (state theo máy) |
 | `extensions/` | ✅ | extension local viết tay + statusline config |
 | `~/.pi-lens/config.json` | ✅ | qua `external-configs.txt` (ngoài config dir) |
+| `mcp-adapter.json` | ❌ | chứa bearer token của server MCP (GitNexus…) → dựng lại bằng script, xem [MCP: server GitNexus chung](#mcp-server-gitnexus-chung) |
 | `auth.json` | ❌ | credential → `/login` lại |
 | `npm/` | ❌ | ~300 MB, pi tự cài |
 | `sessions/`, `missions/` | ❌ | lịch sử/state (opt-in `--sessions`/`--missions`) |
 | `memory/`, `skills/` | ❌ | state theo máy (opt-in `--memory`/`--skills`) |
-| `extensions/orca-*.ts`, `agentkit-*/`, `devin/` | ❌ | Orca/AgentKit tự sinh lại; `extensions/devin/` là copy tay của pi-devin-local — đã bỏ, `@buyong/pi-devin` (npm) lo phần này |
+| `extensions/orca-*.ts`, `agentkit-*/` | ❌ | Orca/AgentKit tự sinh lại |
 | `~/.unipi/config/notify/config.json` | ❌ | chứa token Gotify/Telegram → set lại bằng `/unipi:notify-*` |
 | `~/.multix/.env` | ❌ | credential pi-multix → tạo lại |
-| `~/.pi/devin-acp/settings.json` | ❌ | leftover của `@tian.zuo/pi-devin-acp` đã gỡ — không còn package nào đọc, xoá hẳn được |
-| `~/.local/share/devin/credentials.toml` | ❌ | `windsurf_api_key` của Devin local → `devin auth login` |
-| `~/.config/devin/` | ❌ | `org_id`, theme, hooks Orca tự chèn → `devin setup` / tự sinh |
 | `~/.local/share/opencode-console/` | ❌ | credential OpenCode Console + `pi-extension.js` → `npx @opencode/console setup pi` |
 | skill pack ngoài (`reverse-skill`) | ❌ | repo riêng, đăng ký bằng symlink chứ không qua `settings.json` → clone lại bằng `scripts/install-reverse-skill.sh` (xem [`skill-packs.md`](skill-packs.md)) |
+
+## MCP: server GitNexus chung
+
+`~/.pi/agent/mcp-adapter.json` **không** được mirror vào repo này vì nó chứa bearer
+token. Trên máy chạy GitNexus server nội bộ, entry cần có dạng streamable HTTP —
+không phải `command: gitnexus` stdio, vì mỗi phiên/agent sẽ spawn một process giữ
+một bản index riêng trong RAM:
+
+```json
+"gitnexus": {
+  "url": "http://127.0.0.1:4747/api/mcp",
+  "headers": { "Authorization": "Bearer <GITNEXUS_MCP_AUTH_TOKEN>" },
+  "description": "GitNexus code intelligence (server nội bộ)",
+  "lifecycle": "lazy-keep-alive"
+}
+```
+
+Ghi/gỡ entry bằng script của repo GitNexus (token lấy từ container đang chạy, không
+in ra):
+
+```bash
+~/juju-projects/repo/juju-git-nexus-setup/scripts/gitnexus-agent-mcp.sh --pi
+~/juju-projects/repo/juju-git-nexus-setup/scripts/gitnexus-agent-mcp.sh --pi --remove
+~/juju-projects/repo/juju-git-nexus-setup/scripts/gitnexus-agent-mcp.sh --check
+```
+
+Config chỉ đọc lúc khởi động: sau khi thêm phải `/reload` hoặc mở phiên mới, rồi
+`mcp({})` để xác nhận. Kiểm tra ngoài agent:
+
+```bash
+cd ~/.pi/agent && node -e "require('child_process').spawnSync(process.execPath,[require('path').join(process.cwd(),'npm','node_modules','pi-mcp-adapter','cli.js'),'doctor'],{stdio:'inherit'})" | grep gitnexus
+# kỳ vọng: gitnexus: ok, N tools
+```
 
 ## Sau restore — checklist
 
@@ -58,8 +89,8 @@ từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có
 2. `npm i -g @tobilu/qmd` nếu dùng `pi-memory` semantic search.
 3. `/unipi:notify-set-gotify`, `/unipi:notify-set-tg`, `/unipi:notify-settings` nếu cần notify.
 4. Tạo `~/.multix/.env` nếu dùng `pi-multix`.
-5. Terminal trỏ **Nerd Font Mono** (statusline `iconMode: "nerd"`) — hoặc đổi
-   `iconMode` sang `emoji`/`text` trong `extensions/pi-footer.json`.
+5. Terminal trỏ **Nerd Font Mono** cho icon của `pi-fast-tui` — hoặc đổi
+   `/fast-tui` → Appearance → Icons sang `unicode`/`ascii`.
 6. Sau mỗi `pi update`: `node scripts/pi-setup-patch-extensions.mjs` (vá stale-ctx
    của pi-footer; goal-x 0.32.x đã
    fix upstream nên script tự nhận diện; riêng `node-notifier` phải vá lại mỗi lần
@@ -69,20 +100,18 @@ từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có
 7. Headless server: `pi-browser-use` + `pi-computer-use` **không** nằm trong manifest —
    duyệt web dùng `pi-smart-fetch`/`pi-web-access`. Muốn browser tool thật: cài
    `google-chrome-stable` rồi thêm lại `npm:pi-browser-use` vào `settings.json`.
-8. Devin: `@buyong/pi-devin` không cần Devin CLI — trong pi chạy `/login` → Sign in
-   with an account → **Devin** (OAuth browser/manual code), rồi `/model` chọn entry
-   suffix `[devin]`. Devin CLI chỉ còn cần nếu Orca dùng.
-9. OpenCode Console: `npx @opencode/console setup pi` (login device flow rồi nó ghi lại
+8. OpenCode Console: `npx @opencode/console setup pi` (login device flow rồi nó ghi lại
    entry extension theo `$HOME` mới + set `defaultProvider: opencode`). `config/settings.json`
    trong repo mang path tuyệt đối `/home/juju/...` → không dùng Console thì xoá dòng đó khỏi
    `extensions[]`. Kiểm tra: `npx @opencode/console status`.
-10. Devin local: cài CLI bằng installer của Devin (`curl -fsSL https://cli.devin.ai/install.sh | bash`)
-   → `devin auth login` → trong pi `/login devin`, `/model devin/<family>`. Catalog lấy sống
-   từ `devin models list`, không nằm trong backup.
-11. `codemode` bật sẵn qua `"defaultTools": ["+codemode"]` trong `settings.json` — không
+   Credential của `opencode-go` do extension Console cấp (OAuth trong
+   `~/.local/share/opencode-console/credential.json`), **không** nằm ở
+   `~/.pi/agent/auth.json` → `pi auth check --provider opencode-go` trả `not_ready` là
+   bình thường, đừng nhập API key tay. Token hết hạn thì chạy lại `setup pi`.
+9. `codemode` bật sẵn qua `"defaultTools": ["+codemode"]` trong `settings.json` — không
    cần cài gì thêm, và `models.classify()`/`generateImages()` dùng credential của
    provider đang login. omp không có codemode; tương đương bên đó là tool `eval`.
-12. Skill pack ngoài: `./scripts/install-reverse-skill.sh` (clone + symlink vào
+10. Skill pack ngoài: `./scripts/install-reverse-skill.sh` (clone + symlink vào
    `juju-agent-skills/skills` và `~/.claude/skills`, idempotent). Không cần sửa
    `settings.json`. Toolchain của pack **không** tự cài — xem [`skill-packs.md`](skill-packs.md).
 
@@ -105,6 +134,6 @@ từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có
 | Check | Kết quả |
 |---|---|
 | Scratch restore `--install --verify` | ✅ 27/27, cài 90s, module dirs 0 → 291 |
-| Bundle `backups/pi-setup-portable.tar.gz` | ✅ 13 file, không devin/orca/agentkit, sha256 `447498b7…` |
+| Bundle `backups/pi-setup-portable.tar.gz` | ✅ 13 file, không orca/agentkit, sha256 `447498b7…` |
 | Secret scan | ✅ sạch |
 | `--config-dir` mirror + `.pi-setup-exclude` | ✅ loại 100 file |

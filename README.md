@@ -91,8 +91,7 @@ juju-pi-setup/
     ├── bin/                         script tự viết (sync-omniroute-models.sh); bin/fd bị exclude
     └── extensions/                  extension viết tay, không có trên npm
         ├── compaction-policy.ts     trigger compaction duy nhất của setup
-        ├── pi-footer-cache-tps.ts   đẩy cache-TTL + tốc độ token (t/s) vào pi-footer
-        └── pi-footer.json           layout statusline (gồm context bar)
+        └── pi-footer.json           layout statusline pi-footer (giữ để bật lại)
 ```
 
 `config/` là **mirror** của phần setup trong `~/.pi/agent`. Mọi thứ khác (cache, secret, lịch sử) đều không đưa vào.
@@ -104,14 +103,13 @@ juju-pi-setup/
 | --------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
 | `extensions/orca-*.ts` (3 file)   | Orca (`@orca-managed-pi-extension`) | glue tích hợp Orca; Orca tự sinh khi quản pi                                             |
 | `extensions/agentkit-*/`          | AgentKit (`ak`)                     | hook đã sinh + cache chứa **path tuyệt đối**; `ak` tự cài lại                            |
-| `extensions/devin/`               | setup Devin local viết tay          | `@buyong/pi-devin` (npm) đăng ký provider `devin`, copy local sẽ đè package nếu quay lại |
 | `missions/`, `memory/`, `skills/` | pi / AgentKit                       | state theo máy, không phải setup                                                         |
 | `~/.pi/agent/agents/`, `rules/`   | AgentKit                            | tự cài lại khi `ak` chạy                                                                 |
 
 
 ### `.pi-setup-exclude`
 
-`scripts/pi-setup-backup.sh --config-dir config` đọc file này (mỗi dòng 1 glob, `#` là comment) và xoá mọi file khớp sau khi mirror — nên chạy backup lại bao nhiêu lần cũng không kéo `orca-*`/`agentkit-*`/`devin/` vào repo:
+`scripts/pi-setup-backup.sh --config-dir config` đọc file này (mỗi dòng 1 glob, `#` là comment) và xoá mọi file khớp sau khi mirror — nên chạy backup lại bao nhiêu lần cũng không kéo `orca-*`/`agentkit-*` vào repo:
 
 ```bash
 ./scripts/pi-setup-backup.sh --config-dir config   # → "loại trừ: 100 file khớp .pi-setup-exclude"
@@ -178,7 +176,7 @@ EXTERNAL_CONFIGS=(
 | 8   | `pi-model-fallback`                  | đổi sang model fallback theo **rule** (provider/model + HTTP 429/5xx) khi provider lỗi                            |
 | 9   | `@narumitw/pi-usage`                 | hiển thị usage tài khoản                                                                                          |
 | 10  | `pi-simplify`                        | review code vừa đổi: clarity, consistency, maintainability                                                        |
-| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (repo này đang dùng)                                                              |
+| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (hiện **tắt**, thay bằng `pi-fast-tui`)                                           |
 | 12  | `pi-powerline-footer`                | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`)                                                   |
 | 13  | `statusline-pi`                      | statusline bổ sung                                                                                                |
 | 14  | `pi-memory`                          | memory + semantic search (qmd) trên daily log / long-term / scratchpad                                            |
@@ -189,11 +187,12 @@ EXTERNAL_CONFIGS=(
 | 19  | `@pi-unipi/notify`                   | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup)            |
 | 20  | `pi-smart-fetch` **(pin 0.3.17)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
 | 21  | `pi-advisor-flow`                    | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
-| 23  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
-| 24  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
-| 25  | `@pinet/model-aware-compaction`      | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này                                    |
-| 26  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
-| 27  | `@buyong/pi-devin`                   | Devin/Cognition models làm provider `devin` — OAuth qua `/login`, catalog sống, thinking levels, quota `/devin`   |
+| 22  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
+| 23  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
+| 24  | `@pinet/model-aware-compaction`      | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này                                    |
+| 25  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
+| 26  | `pi-fast-tui`                        | TUI: header, footer, thinking peek, card cho từng tool + card `codemode` (thay `pi-footer`)                       |
+| 27  | `pi-farm`                            | CLI `pp` (farm/parallel) — extension `pp-tmux` tắt qua `"extensions": []`                                         |
 
 
 > Version **chỉ để tham khảo tại thời điểm snapshot**; source of truth là `config/settings.json`.
@@ -206,44 +205,13 @@ Cả hai đăng ký `/mcp` → `settings.json` có `"extensions": ["-builtin:mcp
 bản built-in, giữ `pi-mcp-adapter` (đầy đủ hơn: quản qua `mcp.json` + tool `mcp__*`).
 Xoá dòng đó nếu muốn dùng built-in.
 
-### `@buyong/pi-devin`: provider `devin` qua OAuth
-
-`@buyong/pi-devin` đăng ký provider
-`devin` trong pi. Khác bản cũ ở chỗ **không cần Devin CLI**: login OAuth trực tiếp
-trong pi — `/login` → Sign in with an account → **Devin** (browser hoặc manual
-code; API key/session token không được chấp nhận).
-
-- `/model` liệt kê các family theo account, suffix `[devin]`; thinking level chọn
-qua `/thinking` (ví dụ SWE-2: medium/high/max). Catalog sống — không pin trong
-`models.json`, nên backup không mang theo catalog.
-- `/devin` — màn hình quota (daily/weekly remaining) + usage trong session;
-toggle "Recommended models only" và "Usage in status line".
-- `/devin-fusion` — Devin Fusion: lead model giao việc cho sidekick model qua
-tool `devin_sidekick`.
-- Yêu cầu Node.js ≥ 22.19.0; account Devin phải được phép dùng Devin CLI và còn quota.
-- **Không** cài chung với `pi-devin`, `pi-devin-local`,
-`pi-devin-auth`, `pi-devin-oauth` — tất cả đều đăng ký provider `devin` và đè
-lẫn nhau. Cũng không đặt copy tay nào vào `~/.pi/agent/extensions/devin/`
-(lý do loại trừ ở bảng trên): pi auto-load thư mục đó và nó sẽ đè package.
-
-Devin CLI (binary `devin` tại `~/.local/bin/devin`, credential
-`~/.local/share/devin/credentials.toml`) vẫn còn trên máy cho Orca/dùng riêng,
-nhưng pi không còn phụ thuộc nó.
-
 Phần **không** backup (đều là state/secret theo máy):
 
 
 | Path                                                              | Nội dung                                                                | Cách dựng lại                             |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
-| `~/.local/share/devin/credentials.toml`                           | `windsurf_api_key`, API host                                            | `devin auth login`                        |
-| `~/.config/devin/config.json` + `~/.config/devin/cli/config.json` | `org_id`, theme, hooks (Orca tự chèn `SessionStart`/`UserPromptSubmit`) | `devin setup` / tự sinh khi chạy          |
-| `~/.local/share/devin/cli/`                                       | `sessions.db`, transcripts, plugins, trusted workspaces                 | state — không migrate                     |
-| `~/.agents/skills/`                                               | skill dùng chung Devin + Orca                                           | cài lại bằng AgentKit `ak` / symlink pack |
+| `~/.agents/skills/`                                               | skill dùng chung Orca + agent khác                                      | cài lại bằng AgentKit `ak` / symlink pack |
 
-
-MCP `devin` trong `~/.pi/agent/mcp.json` (`https://mcp.devin.ai/mcp`) là kênh **khác**:
-đọc `DEVIN_API_KEY` từ env để điều khiển phiên cloud, không liên quan credential CLI mà
-`@buyong/pi-devin` dùng.
 
 ### OpenCode Console (`@opencode/console`)
 
@@ -274,6 +242,31 @@ entry theo `$HOME` mới; nếu không dùng Console thì xoá dòng đó khỏi
 bê nguyên. `opencode-console` tự update build của nó (tắt bằng
 `OPENCODE_CONSOLE_AUTO_UPDATE=off`); policy check gọi qua `opencode-console check` (stdin
 JSON `{action, resources}`, exit 0 = allow, 2 = deny).
+
+#### Credential của `opencode-go` nằm ở đâu (bẫy chẩn đoán)
+
+`pi auth check --provider opencode-go` trả **`not_ready`** trên máy này là **bình thường**,
+không phải lỗi cấu hình. Lệnh CLI không nạp extension nên chỉ đọc `~/.pi/agent/auth.json`;
+trong khi credential thật của `opencode-go` do extension Console cấp lúc chạy:
+
+- `pi-extension.js` gọi `registerProvider("opencode-go", { auth: { apiKey: { resolve } } })`;
+- `resolve` lấy OAuth token (`access`, `refresh`, `expires`) từ
+  `~/.local/share/opencode-console/credential.json` và tự refresh.
+
+Hệ quả: runtime chạy tốt trong khi `pi auth check` báo thiếu. **Đừng "sửa" bằng
+`pi auth login opencode-go --api-key`** — pi không validate input rỗng, nó in
+"Saved API key" rồi ghi chuỗi 0 ký tự vào `auth.json`, tạo entry rỗng gây nhầm lẫn mà
+không ảnh hưởng runtime.
+
+Cách kiểm chứng đúng (theo runtime, không theo CLI):
+
+```bash
+# đếm số lượt provider opencode-go đã phục vụ trong session hiện tại
+grep -o '"provider":"opencode-go"' ~/.pi/agent/sessions/*/*.jsonl | wc -l
+```
+
+hoặc xem `/model`. Khi token Console hết hạn: chạy lại `npx -y @opencode/console setup pi`
+(hoặc `opencode-console sync`) chứ không nhập API key tay.
 
 ---
 
@@ -308,8 +301,13 @@ nhất là `eval` (Python/JS cell, có helper browser/computer), mặc định �
 
 ## Statusline
 
-Statusline là `pi-footer`, config ở `config/extensions/pi-footer.json`. Layout **3 hàng**,
-không rơi widget nào: hàng `extensionStatusRow` bị ẩn qua `hiddenKeys` và status của
+Statusline hiện là **`pi-fast-tui`** (header + footer + thinking peek + card tool). `pi-footer`
+đã bỏ khỏi `packages`, nên `config/extensions/pi-footer.json` chỉ còn để tham chiếu khi cần
+bật lại: thêm `"npm:pi-footer"`, bỏ `"npm:pi-fast-tui"`, rồi `/reload`.
+
+### pi-footer (khi bật lại)
+
+Layout **3 hàng**, không rơi widget nào: hàng `extensionStatusRow` bị ẩn qua `hiddenKeys` và status của
 extension khác được kéo lên hàng 3 dưới dạng widget `external-status`.
 
 > ⚠️ `hiddenKeys` là danh sách **đúng tuyệt đối**, không wildcard. Extension mới publish
@@ -347,8 +345,18 @@ Rồi trỏ terminal về font đó. Bỏ qua nếu đổi `iconMode` sang `emoj
 /model-fallback:reset    # xoá durable state, về model trước fallback
 ```
 
-Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng rule cho provider
-`deepseek` → `deepseek-v4-flash`. `state.json` cùng thư mục là state theo máy → không backup.
+Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 2 rule:
+`litellm/opencode_go/deepseek-v4.1-flash` → `opencode-go/deepseek-v4.1-flash` và
+`litellm/opencode_go/deepseek-v4-pro` → `opencode-go/deepseek-v4-pro`. `state.json` cùng
+thư mục là state theo máy → không backup.
+
+> ⚠️ Lỗi kết nối **không có HTTP status** (ECONNRESET, `terminated`, `Request timed out.`)
+> được extension map thành `503`, nên rule vẫn bắn. Nhưng fallback không cứu được sự cố
+> **DNS của cả máy**: ngày 12/12/2026 resolver LAN `192.168.1.26` chết trong lúc docker
+> restart làm tailscaled cấu hình lại DNS, cả `litellm.daohp.com` và `opencode.ai` đều
+> `EAI_AGAIN` → fallback chuyển đúng đích nhưng đích cũng không phân giải được.
+> Xử lý: đặt resolver dự phòng trong `/etc/systemd/resolved.conf`
+> (`DNS=192.168.1.26 1.1.1.1 8.8.8.8`, `FallbackDNS=1.1.1.1 8.8.8.8`, `Domains=~.`).
 
 ---
 
