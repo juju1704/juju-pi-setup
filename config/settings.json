@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.9.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "light/dark",
   "defaultProvider": "litellm",
   "defaultModel": "opencode_go/deepseek-v4.1-flash",
@@ -41,7 +41,10 @@
       "source": "npm:pi-farm",
       "extensions": []
     },
-    "npm:pi-fast-tui"
+    "npm:pi-fast-tui",
+    "npm:@iiiokojiadbi/shift",
+    "npm:auto-permission-system",
+    "npm:pi-decision-router"
   ],
   "enabledModels": [
     "litellm/opencode_go/*",
@@ -128,12 +131,15 @@
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.1",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.2",
     "{\"source\":\"npm:@tmustier/pi-session-recap\",\"scope\":\"user\"}": "0.6.1",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.0",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.1",
     "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.5",
-    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.1"
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.27.0",
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.2",
+    "{\"source\":\"npm:pi-fast-tui\",\"scope\":\"user\"}": "0.9.0",
+    "{\"source\":\"npm:auto-permission-system\",\"scope\":\"user\"}": "7.3.0",
+    "{\"source\":\"npm:pi-decision-router\",\"scope\":\"user\"}": "0.3.13"
   },
   "notices": {
     "cacheMisses": true,
@@ -143,5 +149,6 @@
   },
   "codemode": {
     "mode": "only"
-  }
+  },
+  "radiusIntroShown": true
 }

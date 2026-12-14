@@ -42,6 +42,46 @@
         503,
         504
       ]
+    },
+    {
+      "fallback": {
+        "provider": "qwen-token-plan-individual",
+        "model": "deepseek-v4.1-flash"
+      },
+      "name": "opencode-go-deepseek-v41-flash-to-qwen",
+      "matchModels": [
+        {
+          "provider": "opencode-go",
+          "model": "deepseek-v4.1-flash"
+        }
+      ],
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    {
+      "fallback": {
+        "provider": "qwen-token-plan-individual",
+        "model": "deepseek-v4-pro"
+      },
+      "name": "opencode-go-deepseek-pro-to-qwen",
+      "matchModels": [
+        {
+          "provider": "opencode-go",
+          "model": "deepseek-v4-pro"
+        }
+      ],
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
     }
   ]
 }

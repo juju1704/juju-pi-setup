@@ -2,7 +2,7 @@
 
 # juju-pi-setup
 
-**Snapshot portable của setup [`pi`](https://github.com/earendil-works/pi) coding-agent — clone là dựng lại đủ 27 extension trên máy khác.**
+**Snapshot portable của setup [`pi`](https://github.com/earendil-works/pi) coding-agent — clone là dựng lại đủ 30 extension trên máy khác.**
 
 pi `1.6.1` · Node `24` · Linux headless server · updated 2026-11-26
 
@@ -161,7 +161,9 @@ EXTERNAL_CONFIGS=(
 
 ---
 
-## 27 extension trong snapshot
+## 30 extension trong snapshot
+
+`settings.json` hiện có 29 mục — `pi-footer` (dòng 11) đã gỡ khỏi danh sách, chỉ còn file config statusline.
 
 
 | #   | Package                              | Chức năng                                                                                                         |
@@ -193,6 +195,9 @@ EXTERNAL_CONFIGS=(
 | 25  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
 | 26  | `pi-fast-tui`                        | TUI: header, footer, thinking peek, card cho từng tool + card `codemode` (thay `pi-footer`)                       |
 | 27  | `pi-farm`                            | CLI `pp` (farm/parallel) — extension `pp-tmux` tắt qua `"extensions": []`                                         |
+| 28  | `@iiiokojiadbi/shift`                | memory bền theo project: `/shift` ghi "thư cho chính mình" (decisions, đã verify, việc tiếp theo) để session sau tiếp tục |
+| 29  | `auto-permission-system`             | zero-trust: sandbox OS (bwrap) cho bash, tool guard read/write/MCP, quét secret + redact, audit log; `/security`, `/sandbox`, `/permission-mode` |
+| 30  | `pi-decision-router`                 | tự trả lời câu hỏi của agent bằng child `pi --no-tools` (env trong `decision-router.sh`), audit JSONL; `/decision-router-status`, `-log`, `-toggle` |
 
 
 > Version **chỉ để tham khảo tại thời điểm snapshot**; source of truth là `config/settings.json`.

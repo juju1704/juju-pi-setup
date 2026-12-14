@@ -1,7 +1,7 @@
 # Migrate setup pi sang máy mới
 
 Snapshot của một Linux headless dev server (pi `1.6.1`, Node `24`). Mục tiêu: dựng lại
-**toàn bộ 27 extension + config** mà không copy cache, secret hay state theo máy.
+**toàn bộ 30 extension + config** mà không copy cache, secret hay state theo máy.
 
 ## Chạy nhanh
 
@@ -38,6 +38,9 @@ từ `pi auth print-api-key --provider litellm` khi `LITELLM_API_KEY` không có
 | `advisor.json` | ✅ | config pi-advisor-flow (gốc config dir) |
 | `model-fallback/config.json` | ✅ | chỉ config, không lấy `state.json` (state theo máy) |
 | `extensions/` | ✅ | extension local viết tay + statusline config |
+| `extensions/sandbox.json` | ✅ | cấu hình sandbox toàn cục của `auto-permission-system` |
+| `extensions/sandbox.trust.json` | ✅ | hash theo path tuyệt đối của máy — chỉ có hiệu lực khi path + nội dung `.pi/sandbox.json` trùng; khác là phải duyệt lại |
+| `decision-router.sh` | ✅ | env cho child agent của `pi-decision-router`; `~/.bashrc` phải `source` |
 | `~/.pi-lens/config.json` | ✅ | qua `external-configs.txt` (ngoài config dir) |
 | `mcp-adapter.json` | ❌ | chứa bearer token của server MCP (GitNexus…) → dựng lại bằng script, xem [MCP: server GitNexus chung](#mcp-server-gitnexus-chung) |
 | `auth.json` | ❌ | credential → `/login` lại |
@@ -82,6 +85,42 @@ Config chỉ đọc lúc khởi động: sau khi thêm phải `/reload` hoặc m
 cd ~/.pi/agent && node -e "require('child_process').spawnSync(process.execPath,[require('path').join(process.cwd(),'npm','node_modules','pi-mcp-adapter','cli.js'),'doctor'],{stdio:'inherit'})" | grep gitnexus
 # kỳ vọng: gitnexus: ok, N tools
 ```
+
+## Sandbox & quyền ghi (auto-permission-system)
+
+Extension `auto-permission-system` (7.3.0) chạy bash trong sandbox OS (bwrap) và chặn
+read/write theo `~/.pi/agent/extensions/sandbox.json` — bản trong repo là
+`config/extensions/sandbox.json`. Ba lệnh trong phiên: `/security` (trạng thái + audit),
+`/sandbox` (xem/duyệt cấu hình), `/permission-mode` (đổi mức cho phép).
+
+- `filesystem.allowWrite` mặc định `[".", "/tmp"]` — dấu `.` là **project đang mở**. Phiên mở
+  ở repo docs mà build/ghi code ở repo khác sẽ fail `Read-only file system`; xử lý bằng
+  `/permission-mode`, hoặc mở phiên ở đúng repo cần ghi.
+- `<project>/.pi/sandbox.json` (gitignored) merge đè cấu hình global để thêm ngoại lệ
+  `allowRead`/`allowWrite` riêng project.
+- `~/.pi/agent/extensions/sandbox.trust.json` lưu `{path tuyệt đối của .pi/sandbox.json: sha256}`.
+  Sửa file project là hash đổi, phải duyệt lại. Snapshot có giữ file này; trên máy mới nó chỉ có
+  tác dụng khi path tuyệt đối và nội dung `.pi/sandbox.json` trùng hash.
+- Chặn cứng ghi: `~/.ssh`, `~/.gnupg`, `~/.pi/agent/auth.json`. Hỏi lại (`askWrite`) với
+  `.env*`, khóa riêng, `mcp.json`, `settings.json`, `~/.bashrc`, `~/.local/bin`, …
+- Audit log và quét secret nằm sau `/security`; đừng nới allowlist global cho nhanh — thêm
+  ngoại lệ vào `.pi/sandbox.json` của project.
+
+## Decision router (pi-decision-router)
+
+Extension `pi-decision-router` (0.3.13) tự trả lời câu hỏi routine của agent bằng một child
+`pi --print --no-tools --no-extensions` thay vì treo chờ người. Child không load extension
+nên **không có fallback model** — phải chọn đúng một cặp provider/model.
+
+- Env: `config/decision-router.sh`, được `~/.bashrc` source một dòng (thêm 2026-12-14).
+  Mặc định `opencode-go/deepseek-v4.1-flash`; muốn đi qua gateway thì đổi sang
+  `litellm/opencode_go/deepseek-v4.1-flash` (dòng comment sẵn trong file).
+- Phạm vi ON toàn cục. `/decision-router-toggle` bật/tắt theo project (state ở
+  `~/.pi/agent/pi-decision-router/state.json`); tắt hẳn bằng `PI_DECISION_ROUTER_ENABLED=0`.
+- Audit JSONL: `~/.pi/agent/pi-decision-router/audit.jsonl`; xem bằng `/decision-router-log`.
+- Timeout 45s (`PI_DECISION_ROUTER_TIMEOUT_MS`); auto-compaction giữ ON.
+- Máy mới: source env trong `~/.bashrc`, kiểm `/decision-router-status`; thiếu credential của
+  provider đã chọn thì router không trả lời được và agent quay lại hỏi người.
 
 ## Sau restore — checklist
 
@@ -128,6 +167,9 @@ cd ~/.pi/agent && node -e "require('child_process').spawnSync(process.execPath,[
 | Icon statusline thành ◆/✦/`?` | terminal không dùng Nerd Font | cài Nerd Font **Mono** hoặc đổi `iconMode` |
 | `advisor.json` warning "unrecognized keys" | key sai chính tả bị nuốt lặng | `node scripts/pi-setup-verify-advisor.mjs --live` |
 | Warning PILENS_CFG_0003/0001 trong repo | file config trùng basename reserved của pi-lens | đừng đặt `pi-lens.json`/`pi-lsp.json`/`.pi-lens.json` trong config/ |
+| Build báo `Read-only file system` khi ghi `obj/`/`bin/` | phiên đang mở ở project khác; `allowWrite` chỉ có project hiện tại + `/tmp` | mở phiên ở repo cần build hoặc đổi `/permission-mode` |
+| MSBuild `Unable to find the specified file` khi tạo temp | `TMPDIR` trỏ thư mục không tồn tại (vd `/tmp/claude` sau reboot) | `mkdir -p "$TMPDIR"` hoặc chạy lệnh với `TMPDIR=/tmp` |
+| Sửa `.pi/sandbox.json` nhưng policy không đổi | hash trong `sandbox.trust.json` vẫn là bản cũ | duyệt lại bằng `/sandbox` |
 
 ## Xác minh (đo trên máy này, 2026-10-21)
 
