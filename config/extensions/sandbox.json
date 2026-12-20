@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "mode": "advanced-secure",
+  "mode": "yolo",
   "network": {
     "allowLocalhost": true,
     "allowAllUnixSockets": true,
@@ -57,7 +57,10 @@
     ],
     "allowWrite": [
       ".",
-      "/tmp"
+      "/tmp",
+      "/home/juju/intec-projects/intec-kit/.git",
+      "/home/juju/juju-projects/repo/maus-queue/.git",
+      "/home/juju/.cache/mq-verify-fixture/.git"
     ],
     "denyWrite": [
       "~/.ssh",
@@ -121,6 +124,11 @@
       "env",
       "/proc/**/environ",
       "/proc/*/mem"
+    ]
+  },
+  "overrides": {
+    "allowDomains": [
+      "*.vietinfo.tech"
     ]
   }
 }
