@@ -7,11 +7,11 @@
       "api": "openai-completions",
       "models": []
     },
-    "litellm": {
-      "name": "LiteLLM (shared)",
-      "baseUrl": "https://litellm.daohp.com/v1",
+    "daohp": {
+      "name": "daohp",
+      "baseUrl": "https://omni.daohp.com/v1",
       "api": "openai-completions",
-      "apiKey": "$LITELLM_API_KEY",
+      "apiKey": "$DAOHP_API_KEY",
       "authHeader": true,
       "compat": {
         "supportsStore": false,
@@ -19,7 +19,7 @@
       },
       "models": [
         {
-          "id": "opencode_go/deepseek-v4-pro",
+          "id": "opencode-go/deepseek-v4-pro",
           "name": "deepseek-v4-pro",
           "reasoning": true,
           "input": [
@@ -35,7 +35,7 @@
           "maxTokens": 65536
         },
         {
-          "id": "opencode_go/deepseek-v4.1-flash",
+          "id": "opencode-go/deepseek-v4.1-flash",
           "name": "deepseek-v4.1-flash",
           "reasoning": true,
           "input": [
@@ -50,6 +50,104 @@
           },
           "contextWindow": 1000000,
           "maxTokens": 65536
+        }
+      ]
+    },
+    "qwen-token-plan-individual": {
+      "name": "qwen-token-plan-individual",
+      "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+      "api": "openai-completions",
+      "models": [
+        {
+          "id": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 384000,
+          "compat": {
+            "supportsStrictMode": true,
+            "thinkingFormat": "qwen",
+            "supportsStore": false,
+            "supportsReasoningEffort": true
+          }
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 384000,
+          "compat": {
+            "supportsStrictMode": true,
+            "thinkingFormat": "qwen",
+            "supportsStore": false,
+            "supportsReasoningEffort": true
+          }
+        },
+        {
+          "id": "deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash 1017",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 384000,
+          "compat": {
+            "supportsStrictMode": true,
+            "thinkingFormat": "qwen",
+            "supportsStore": false,
+            "supportsReasoningEffort": true
+          }
+        },
+        {
+          "id": "qwen4-max",
+          "name": "Qwen4 Max",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 262144,
+          "compat": {
+            "supportsStrictMode": true,
+            "thinkingFormat": "qwen",
+            "supportsStore": false,
+            "supportsReasoningEffort": true
+          }
         }
       ]
     }

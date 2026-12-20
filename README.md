@@ -70,9 +70,10 @@ juju-pi-setup/
 │   ├── pi-setup-restore.sh          dựng lại setup trên máy mới
 │   ├── pi-setup-verify-advisor.mjs  validate advisor.json theo schema thật của pi-advisor-flow
 │   ├── pi-lens-compact-lsp-status.mjs  vá bundle pi-lens để status LSP gọn (xem ghi chú)
-│   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x) + node-notifier main
+│   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x, auto-permission-system) + node-notifier main
 │   ├── pi-farm-pp-tmux-sync.mjs        sinh bản copy pp-tmux đổi tool `todo` → `pp_todo`
-│   └── install-reverse-skill.sh        symlink pack reverse-skill vào juju-agent-skills + claude
+│   ├── install-reverse-skill.sh        symlink pack reverse-skill vào juju-agent-skills + claude
+│   └── pi-sync-qwen-provider.mjs       khai báo provider qwen-token-plan-individual vào models.json
 ├── backups/
 │   └── pi-setup-portable.tar.gz     bundle sẵn sàng tải (đã lọc)
 └── config/                          snapshot setup (plain file, git-diff được)
@@ -85,7 +86,7 @@ juju-pi-setup/
     ├── external-configs.txt         manifest: file nào đi về đâu khi restore
     ├── APPEND_SYSTEM.md             system prompt bổ sung
     ├── models-store.json            catalog model (đỡ phải chờ refresh)
-    ├── models.json                  provider tự khai (omniroute/…), key dạng "$ENV_VAR"
+    ├── models.json                  provider tự khai (daohp, opencode-go, qwen); key qua env hoặc auth.json
     ├── model-fallback/
     │   └── config.json              rule của pi-model-fallback
     ├── bin/                         script tự viết (sync-omniroute-models.sh); bin/fd bị exclude
@@ -209,6 +210,12 @@ EXTERNAL_CONFIGS=(
 Cả hai đăng ký `/mcp` → `settings.json` có `"extensions": ["-builtin:mcp"]` để tắt
 bản built-in, giữ `pi-mcp-adapter` (đầy đủ hơn: quản qua `mcp.json` + tool `mcp__*`).
 Xoá dòng đó nếu muốn dùng built-in.
+
+Server MCP toàn cục (GitLab/Redmine/Jira/…) **không** do repo này quản: nguồn là
+`repo/juju-devops/mcp/servers.yaml` + `ak secrets`, render ra `~/.config/mcp/mcp.json`;
+`~/.pi/agent/mcp.json` phải rỗng. Rotate token và xử lý 401: xem
+[`docs/pi-setup-migration.md`](docs/pi-setup-migration.md#mcp-server-toàn-cục-từ-juju-devops)
+và `repo/juju-devops/docs/mcp-runbook.md`.
 
 Phần **không** backup (đều là state/secret theo máy):
 
@@ -350,10 +357,26 @@ Rồi trỏ terminal về font đó. Bỏ qua nếu đổi `iconMode` sang `emoj
 /model-fallback:reset    # xoá durable state, về model trước fallback
 ```
 
-Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 2 rule:
-`litellm/opencode_go/deepseek-v4.1-flash` → `opencode-go/deepseek-v4.1-flash` và
-`litellm/opencode_go/deepseek-v4-pro` → `opencode-go/deepseek-v4-pro`. `state.json` cùng
-thư mục là state theo máy → không backup.
+Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 4 rule, thành chuỗi
+3 tầng: `daohp/opencode-go/*` → `opencode-go/*` → `qwen-token-plan-individual/*` (bản flash và
+pro). `state.json` cùng thư mục là state theo máy → không backup.
+
+Mỗi đích fallback **phải là provider được khai trong `models.json`**. Provider chỉ có trong
+`models-store.json` (catalog cache pi fetch về) là bẫy: cache bị prune → tầng đó chết với
+`model not found` và cả turn fail. Đó là lý do `qwen-token-plan-individual` được khai tường
+minh bằng `scripts/pi-sync-qwen-provider.mjs` (đọc metadata từ cache, ghi block provider vào
+`models.json`; KHÔNG ghi key — pi lấy credential từ `auth.json` theo tên provider, nên máy phải
+đã `pi auth login qwen-token-plan-individual`):
+
+```bash
+node scripts/pi-sync-qwen-provider.mjs --check                        # xem sẽ đổi gì
+node scripts/pi-sync-qwen-provider.mjs                                # ghi vào ~/.pi/agent/models.json
+node scripts/pi-sync-qwen-provider.mjs --out config/models.json       # cập nhật mirror
+node scripts/pi-sync-qwen-provider.mjs --models qwen4-max --api-key-env QWEN_API_KEY
+```
+
+`qwen4-max` nằm trong danh sách model mặc định của script vì `advisor` trong `advisor.json`
+trỏ `qwen-token-plan-individual/qwen4-max`; bỏ nó ra thì advisor không chạy.
 
 > ⚠️ Lỗi kết nối **không có HTTP status** (ECONNRESET, `terminated`, `Request timed out.`)
 > được extension map thành `503`, nên rule vẫn bắn. Nhưng fallback không cứu được sự cố
@@ -439,6 +462,7 @@ bằng snapshot + cảnh báo stderr. Script vá dừng exit 2 thay vì đoán k
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pi-footer`     | bọc `ctx.getContextUsage()` trong render bằng try/catch, trả `[]` cho frame cũ; footer áp lại bằng ctx mới ở `session_start` kế                                                                                                                                                                 |
 | `pi-goal-x`     | 0.32.x đã fix upstream (capture `goalCwd`/`storage` lúc đăng ký widget) — script nhận dạng cả bản vá tay lẫn bản npm đã fix, vá tay cho bản ≤0.31.x                                                                                                                                             |
+| `auto-permission-system` | `/permission-mode` mở selector bằng `await ctx.ui.select(...)`; nếu session bị reload/thay thế lúc selector còn mở thì handler resume với `ctx` cũ → ném `This extension ctx is stale…` và mất thay đổi mode. Vá: bọc `pickMode(...)` trong `try/catch`, nuốt đúng lỗi stale ctx |
 | `node-notifier` | 12.x là ESM-only (chỉ `exports`, không `main`) → nhánh phân giải module kiểu cũ của pi/jiti tìm `<pkg>/index.js` và `@pi-unipi/notify` chết lúc load (`Failed to load extension … valid "main" entry`) → thêm `"main": "./dist/index.js"` vào `package.json`; resolver chuẩn vẫn dùng `exports` |
 
 
