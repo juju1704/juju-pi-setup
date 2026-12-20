@@ -12,7 +12,7 @@
  *
  *   Error: This extension ctx is stale after session replacement or reload.
  *
- * Ba bản vá đang có (hai bản vá stale-ctx, một bản vá phân giải module):
+ * Bốn bản vá đang có (ba bản vá stale-ctx, một bản vá phân giải module):
  *
  *   pi-footer  — `render()` gọi `collectStatuslineData(ctx, …)` → `ctx.getContextUsage()`.
  *                Vá: bọc trong try/catch, trả `[]` cho frame cũ (footer được áp lại
@@ -22,6 +22,14 @@
  *                (`getSettings` → `loadGoalSettings(ctx.cwd)`, `getLedgerEvents` →
  *                `goalActivityEvents(ctx, …)`). Vá: chụp `cwd` (chuỗi thuần) lúc đăng ký
  *                widget rồi dùng nó trong getter → đường render không còn chạm ctx.
+ *
+ *   auto-permission-system — command \`/permission-mode\` (extensions/permission-mode.ts)
+ *                mở selector bằng \`await askQueued(context, …)\` rồi dùng tiếp \`context\`.
+ *                Nếu session bị reload/thay thế lúc selector còn mở, pi invalidate ctx cũ;
+ *                handler resume sau await và chạm \`context.cwd\`/\`context.ui\` → ném lỗi
+ *                "This extension ctx is stale…" và lệnh thất bại (mất luôn thay đổi mode).
+ *                Vá: bọc \`pickMode(...)\` trong try/catch ở handler, nuốt đúng lỗi stale
+ *                ctx (các lỗi khác vẫn ném lại).
  *
  *   node-notifier — KHÔNG phải stale ctx: `node-notifier` 12.x là ESM-only, chỉ có
  *                `"type": "module"` + `"exports"`, KHÔNG có `"main"`. Bản `@pi-unipi/notify`
@@ -127,6 +135,24 @@ const PI_FOOTER_REPLACEMENT = [
 	"          }",
 ].join("\n");
 
+const PERMISSION_MODE_ANCHOR = [
+	"\t\thandler: async (_args, context) => pickMode(pi, context, yoloState),",
+].join("\n");
+
+const PERMISSION_MODE_REPLACEMENT = [
+	"\t\thandler: async (_args, context) => {",
+	"\t\t\ttry {",
+	"\t\t\t\tawait pickMode(pi, context, yoloState);",
+	"\t\t\t} catch (error) {",
+	"\t\t\t\t// pi invalidates this ctx on /reload or session replacement. A selector still open at",
+	"\t\t\t\t// that moment resumes after the await, and any ctx access throws as fatal; drop the",
+	"\t\t\t\t// stale invocation instead of surfacing it as a failed slash command.",
+	"\t\t\t\tif (error instanceof Error && error.message.includes(\"This extension ctx is stale\")) return;",
+	"\t\t\t\tthrow error;",
+	"\t\t\t}",
+	"\t\t},",
+].join("\n");
+
 const GOAL_WIDGET_MARK = "const goalCwd = ctx.cwd;";
 
 const PATCHES = [
@@ -166,8 +192,17 @@ const PATCHES = [
 				captures === 2 &&
 				source.includes("getSettings: () => loadGoalSettings(goalCwd),") &&
 				source.includes("goalActivityEvents({ cwd: goalCwd }, state.goal.id)");
+			// pi-goal-x 0.36.x tách widget sang goal-view.ts và chụp cwd/storage ở đó;
+			// goal-state.ts không còn các dòng anchor cũ.
+			const viewPath = packageFile(path.join("pi-goal-x", "extensions", "goal-view.ts"));
+			const view = fs.existsSync(viewPath) ? fs.readFileSync(viewPath, "utf8") : "";
+			const upstreamViewFixed =
+				view.includes("const cwd = ctx.cwd;") &&
+				view.includes("const storage = goalStorageContext(ctx);") &&
+				view.includes("goalActivityEvents(storage, session.goal.id)") &&
+				!view.includes("goalActivityEvents(ctx,");
 			return (
-				(upstreamFixed || scriptPatched) &&
+				(upstreamFixed || scriptPatched || upstreamViewFixed) &&
 				!source.includes("getSettings: () => loadGoalSettings(ctx.cwd),") &&
 				!source.includes("goalActivityEvents(ctx, state.goal.id)")
 			);
@@ -209,6 +244,22 @@ const PATCHES = [
 				throw new Error(`goal-x: thấy ${inserted} chỗ đăng ký widget (cần 2) — bản cài đã đổi cấu trúc.`);
 			}
 			return withCapture.join("\n");
+		},
+	},
+	{
+		id: "auto-permission-system",
+		package: "auto-permission-system",
+		file: path.join("auto-permission-system", "extensions", "permission-mode.ts"),
+		summary: "/permission-mode thất bại với stale-ctx khi đang mở selector mà session reload/thay thế",
+		isPatched(source) {
+			return source.includes("await pickMode(pi, context, yoloState);") && source.includes("This extension ctx is stale");
+		},
+		apply(source) {
+			const matches = source.split(PERMISSION_MODE_ANCHOR).length - 1;
+			if (matches !== 1) {
+				throw new Error(`auto-permission-system: khớp anchor ${matches} lần, cần đúng 1 — handler command đã đổi cấu trúc.`);
+			}
+			return source.replace(PERMISSION_MODE_ANCHOR, PERMISSION_MODE_REPLACEMENT);
 		},
 	},
 	{
