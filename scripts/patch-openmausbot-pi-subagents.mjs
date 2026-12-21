@@ -227,7 +227,11 @@ if (mode === "revert") {
     if (text.split(FINISH_RUN).length - 1 !== 1) {
       throw new Error("finishRun anchor is not unique in " + TARGET);
     }
-    const candidate = text.replace(LOCATE, INSERT).replace(FINISH_RUN, FINISH_RUN_REPLACE);
+    // Function replacers: the bridge source is arbitrary JS and must be inserted
+    // literally, never interpreted as a "$&" / "$1" substitution pattern.
+    const candidate = text
+      .replace(LOCATE, () => INSERT)
+      .replace(FINISH_RUN, () => FINISH_RUN_REPLACE);
     const syntax = checkSyntaxText(candidate);
     if (!syntax.ok) {
       console.error("bản vá sinh mã không parse được — không ghi:\n" + syntax.error);

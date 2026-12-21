@@ -299,7 +299,9 @@ for (const edit of EDITS) {
     problems.push(`${edit.id}: expected 1 match, found ${hits} in ${edit.file}`);
     continue;
   }
-  const next = text.replace(edit.find, edit.replace);
+  // Function replacer: a literal "$&" or "$1" inside the injected text must
+  // never be read as a substitution pattern.
+  const next = text.replace(edit.find, () => edit.replace);
   const syntax = checkSyntaxText(next);
   if (!syntax.ok) {
     problems.push(`${edit.id}: bản vá sinh mã không parse được — không ghi:\n${syntax.error}`);

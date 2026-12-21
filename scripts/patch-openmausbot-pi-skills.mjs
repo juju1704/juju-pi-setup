@@ -400,7 +400,9 @@ for (const edit of all) {
     problems.push(`${edit.id}: expected 1 match, found ${hits} in ${edit.file}`);
     continue;
   }
-  const next = text.replace(edit.find, edit.replace);
+  // Function replacer: escaped text may still contain "$$" or "$&", which a
+  // string replacer would rewrite instead of inserting literally.
+  const next = text.replace(edit.find, () => edit.replace);
   const syntax = checkSyntaxText(next);
   if (!syntax.ok) {
     problems.push(`${edit.id}: bản vá sinh mã không parse được — không ghi:\n${syntax.error}`);
