@@ -146,20 +146,16 @@ const EDITS = [
     id: "nativeSkillFolders: pi",
     locate: "function codexSkillRoots(home,codexHome2){",
     marker: 'engine.driverKind==="piAgent"){let piDir=',
-    find: 'return engine.driverKind==="codex"?codexSkillRoots(home,env.CODEX_HOME):[]}function codexSkillRoots(home,codexHome2){',
+    find: 'return engine.driverKind==="antigravityAgent"?[join15(home,".agents","skills")]',
     replace:
-      'if(engine.driverKind==="piAgent"){let piDir=piPersonAgentDir(absolute(env.PI_CODING_AGENT_DIR),home);return piSkillRoots(piDir,home)}' +
-      'return engine.driverKind==="codex"?codexSkillRoots(home,env.CODEX_HOME):[]}' +
-      // MausBot gives pi turns their own agent folder under providers/pi-own; the
-      // person's own ~/.pi/agent is the one that holds their skills.
-      'function piPersonAgentDir(candidate,home){if(!candidate)return join27(home,".pi","agent");' +
-      'return candidate.indexOf("providers")!==-1&&candidate.indexOf("pi-own")!==-1?join27(home,".pi","agent"):candidate}' +
+      'function piPersonAgentDir(candidate,home){if(!candidate)return join15(home,".pi","agent");' +
+      'return candidate.indexOf("providers")!==-1&&candidate.indexOf("pi-own")!==-1?join15(home,".pi","agent"):candidate}' +
       'function piSkillRoots(piHome,home){' +
-      // pi also loads skills shipped inside the packages installed for it.
-      'let roots=[join27(piHome,"skills"),join27(home,".agents","skills")],packages=join27(piHome,"npm","node_modules"),add=dir=>{try{statSync6(dir).isDirectory()&&roots.push(dir)}catch{}};' +
-      'try{for(let entry of readdirSync3(packages)){if(entry.startsWith("@")){try{for(let inner of readdirSync3(join27(packages,entry)))add(join27(packages,entry,inner,"skills"))}catch{}}else add(join27(packages,entry,"skills"))}}catch{}' +
+      'let roots=[join15(piHome,"skills"),join15(home,".agents","skills")],packages=join15(piHome,"npm","node_modules"),add=dir=>{try{statSync3(dir).isDirectory()&&roots.push(dir)}catch{}};' +
+      'try{for(let entry of readdirSync2(packages)){if(entry.startsWith("@")){try{for(let inner of readdirSync2(join15(packages,entry)))add(join15(packages,entry,inner,"skills"))}catch{}}else add(join15(packages,entry,"skills"))}}catch{}' +
       'return roots}' +
-      "function codexSkillRoots(home,codexHome2){",
+      'if(engine.driverKind==="piAgent"){let piDir=piPersonAgentDir(absolute(env.PI_CODING_AGENT_DIR),home);return piSkillRoots(piDir,home)}' +
+      'return engine.driverKind==="antigravityAgent"?[join15(home,".agents","skills")]',
   },
 
   // --- 1b. the skill folders pi itself is configured to read -----------------
@@ -170,43 +166,43 @@ const EDITS = [
     id: "pi configured skill dirs",
     locate: "function codexSkillRoots(home,codexHome2){",
     marker: "piCustomSkillDirs=(()=>",
-    find: 'add=dir=>{try{statSync6(dir).isDirectory()&&roots.push(dir)}catch{}};try{for(let entry of readdirSync3(packages))',
+    find: 'add=dir=>{try{statSync3(dir).isDirectory()&&roots.push(dir)}catch{}};try{for(let entry of readdirSync2(packages))',
     replace:
-      'add=dir=>{try{statSync6(dir).isDirectory()&&roots.push(dir)}catch{}},' +
-      'piCustomSkillDirs=(()=>{let out=[];try{let raw=JSON.parse(readFileSync(join27(piHome,"settings.json"),"utf8")),' +
+      'add=dir=>{try{statSync3(dir).isDirectory()&&roots.push(dir)}catch{}},' +
+      'piCustomSkillDirs=(()=>{let out=[];try{let raw=JSON.parse(readFileSync10(join15(piHome,"settings.json"),"utf8")),' +
       'list=raw&&raw.skills,dirs=Array.isArray(list)?list:list&&Array.isArray(list.paths)?list.paths:' +
       'list&&Array.isArray(list.directories)?list.directories:[];for(let d of dirs)typeof d==="string"&&d.trim()&&' +
-      'out.push(isAbsolute7(d)?d:join27(piHome,d))}catch{}return out})();piCustomSkillDirs.forEach(add);' +
-      'try{for(let entry of readdirSync3(packages))',
+      'out.push(isAbsolute4(d)?d:join15(piHome,d))}catch{}return out})();piCustomSkillDirs.forEach(add);' +
+      'try{for(let entry of readdirSync2(packages))',
   },
 
   // --- 2. the "bring things in from your AI apps" source list ----------------
   {
     id: "setupPaths: pi vars",
     locate: "function setupPaths(machine){",
-    marker: 'piAgentLabel=piAgentDir===join33(home,".pi","agent")',
-    find: 'openclawLabel=openclawHome===join33(home,".openclaw")?"~/.openclaw":"$OPENCLAW_STATE_DIR";return{codexHome:codexHome2,hermesHome,openclawHome,skills:[',
+    marker: 'piAgentLabel=piAgentDir===',
+    find: 'openclawLabel=openclawHome===join21(home,".openclaw")?"~/.openclaw":"$OPENCLAW_STATE_DIR";return{codexHome:codexHome2,hermesHome,openclawHome,skills:[',
     replace:
-      'openclawLabel=openclawHome===join33(home,".openclaw")?"~/.openclaw":"$OPENCLAW_STATE_DIR",' +
-      'piAgentDir=(candidate=>!candidate||candidate.indexOf("providers")!==-1&&candidate.indexOf("pi-own")!==-1?join33(home,".pi","agent"):candidate)(absolute(env.PI_CODING_AGENT_DIR)),' +
-      'piAgentLabel=piAgentDir===join33(home,".pi","agent")?"~/.pi/agent/skills":"$PI_CODING_AGENT_DIR/skills";' +
+      'openclawLabel=openclawHome===join21(home,".openclaw")?"~/.openclaw":"$OPENCLAW_STATE_DIR",' +
+      'piAgentDir=(candidate=>!candidate||candidate.indexOf("providers")!==-1&&candidate.indexOf("pi-own")!==-1?join21(home,".pi","agent"):candidate)(absolute(env.PI_CODING_AGENT_DIR)),' +
+      'piAgentLabel=piAgentDir===join21(home,".pi","agent")?"~/.pi/agent/skills":"$PI_CODING_AGENT_DIR/skills";' +
       "return{codexHome:codexHome2,hermesHome,openclawHome,piAgentDir,skills:[",
   },
   {
     id: "setupPaths: pi skill source",
     locate: "function setupPaths(machine){",
-    marker: '{source:"piAgent",root:join33(piAgentDir,"skills")',
-    find: ',{source:"openclaw",root:join33(openclawHome,"workspace","skills"),label:`${openclawLabel}/workspace/skills`,nested:!0}]',
+    marker: '{source:"piAgent",root:',
+    find: ',{source:"openclaw",root:join21(openclawHome,"workspace","skills"),label:`${openclawLabel}/workspace/skills`,nested:!0}]',
     replace:
-      ',{source:"openclaw",root:join33(openclawHome,"workspace","skills"),label:`${openclawLabel}/workspace/skills`,nested:!0},' +
-      '{source:"piAgent",root:join33(piAgentDir,"skills"),label:piAgentLabel}]',
+      ',{source:"openclaw",root:join21(openclawHome,"workspace","skills"),label:`${openclawLabel}/workspace/skills`,nested:!0},' +
+      '{source:"piAgent",root:join21(piAgentDir,"skills"),label:piAgentLabel}]',
   },
   {
     id: "imported-skill schema: pi source",
-    locate: "function codexSkillRoots(home,codexHome2){",
-    marker: '"openclaw","piAgent"])',
-    find: 'source:external_exports.enum(["claudeCode","codex","hermes","openclaw"])',
-    replace: 'source:external_exports.enum(["claudeCode","codex","hermes","openclaw","piAgent"])',
+    locate: '),root:external_exports.string().max(4096)',
+    marker: '"codex","piAgent"])',
+    find: 'source:external_exports.enum(["claudeCode","codex"])',
+    replace: 'source:external_exports.enum(["claudeCode","codex","piAgent"])',
   },
 
   // --- 3. where links to a bot's own skills are written ----------------------
