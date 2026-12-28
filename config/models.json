@@ -47,6 +47,21 @@
         }
       ]
     },
+    "opencode-go": {
+      "modelOverrides": {
+        "deepseek-v4.1-flash-fast": {
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "minimal",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          }
+        }
+      }
+    },
     "qwen-token-plan-individual": {
       "name": "qwen-token-plan-individual",
       "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",

@@ -13,8 +13,10 @@
 
 export PI_DECISION_ROUTER_ENABLED=0
 
+# Decision router can do low thinking; bản fast chỉ có high/max nên thinking mặc định
+# (low) bị nâng lên high, vừa chậm vừa đắt gấp đôi. Dùng bản thường + low.
 export PI_DECISION_ROUTER_PROVIDER=opencode-go
-export PI_DECISION_ROUTER_MODEL=deepseek-v4.1-flash-fast
+export PI_DECISION_ROUTER_MODEL=deepseek-v4.1-flash
 
 # Tang 1 (daohp) neu muon child dung chung gateway voi session:
 # export PI_DECISION_ROUTER_PROVIDER=daohp

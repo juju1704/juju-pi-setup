@@ -175,9 +175,10 @@ EXTERNAL_CONFIGS=(
 
 ---
 
-## 35 extension trong snapshot
+## 34 extension trong snapshot
 
-`settings.json` hiện có 35 mục.
+`settings.json` hiện có 34 mục. `@narumitw/pi-usage` đã gỡ ngày 28/12/2026 vì footer trùng
+quota với `pi-quotas` (dòng `zen 5% ...`); muốn lại thì `pi install npm:@narumitw/pi-usage`.
 
 
 | #   | Package                              | Chức năng                                                                                                         |
@@ -190,33 +191,32 @@ EXTERNAL_CONFIGS=(
 | 6   | `pi-goal-x`                          | `/goal`: goal planning, progress bền, auditor kiểm hoàn thành                                                     |
 | 7   | `pi-background-tasks`                | background shell task, agent ủy quyền read-only, run có attest                                                    |
 | 8   | `pi-model-fallback`                  | đổi sang model fallback theo **rule** (provider/model + HTTP 429/5xx) khi provider lỗi                            |
-| 9   | `@narumitw/pi-usage`                 | hiển thị usage tài khoản                                                                                          |
-| 10  | `pi-simplify`                        | review code vừa đổi: clarity, consistency, maintainability                                                        |
-| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (statusline hiện dùng `pi-fast-tui`)                                              |
-| 12  | `pi-powerline-footer`                | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`)                                                   |
-| 13  | `statusline-pi`                      | statusline bổ sung                                                                                                |
-| 14  | `pi-memory`                          | memory + semantic search (qmd) trên daily log / long-term / scratchpad                                            |
-| 15  | `pi-worktree`                        | quản lý git worktree, workspace cô lập 1 lệnh                                                                     |
-| 16  | `@99percentpeople/pi-todo`           | todo nguyên tử tối giản: xoá bằng omission, sống qua compaction                                                   |
-| 17  | `@juicesharp/rpiv-ask-user-question` | hỏi user bằng questionnaire trắc nghiệm thay vì đoán                                                              |
-| 18  | `@juicesharp/rpiv-btw`               | `/btw`: hỏi nhanh 1 câu bằng main model không làm bẩn hội thoại                                                   |
-| 19  | `@pi-unipi/notify`                   | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup)            |
-| 20  | `pi-smart-fetch` **(pin 0.3.23)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
-| 21  | `pi-advisor-flow`                    | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
-| 22  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
-| 23  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
-| 24  | `@pinet/model-aware-compaction`      | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này                                    |
-| 25  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
-| 26  | `pi-fast-tui`                        | TUI: header, footer, thinking peek, card cho từng tool + card `codemode` (thay `pi-footer`)                       |
-| 27  | `pi-farm`                            | CLI `pp` (farm/parallel) — extension `pp-tmux` tắt qua `"extensions": []`                                         |
-| 28  | `@iiiokojiadbi/shift`                | memory bền theo project: `/shift` ghi "thư cho chính mình" (decisions, đã verify, việc tiếp theo) để session sau tiếp tục |
-| 29  | `auto-permission-system`             | zero-trust: sandbox OS (bwrap) cho bash, tool guard read/write/MCP, quét secret + redact, audit log; `/security`, `/sandbox`, `/permission-mode` |
-| 30  | `pi-decision-router`                 | tự trả lời câu hỏi của agent bằng child `pi --no-tools` (env trong `decision-router.sh`), audit JSONL; `/decision-router-status`, `-log`, `-toggle`. **TẮT trong terminal tương tác** (`PI_DECISION_ROUTER_ENABLED=0`) vì chặn `ctx.ui.select` của `/permission-mode`; bot/systemd không source `~/.bashrc` nên vẫn ON mặc định |
-| 31  | `@twkrash/pi-session-inspector`       | local-first analytics cho session pi: token/cost, models, tool calls, subagent/AgentRun, skills, history; lệnh `/session-inspector` (`ui`/`tui`/`snapshot`/`json`) đọc session JSONL đã lưu. Vá `pi-setup-patch-extensions.mjs`: UI bind IPv4 `tailscale0` (hoặc `PI_SESSION_INSPECTOR_HOST`), Host/Origin/CSP/WebSocket live theo host đó → mở trực tiếp qua tailnet (peer chỉ loopback + 100.64.0.0/10) |
-| 32  | `@injaneity/pi-computer-use`          | quan sát và điều khiển app GUI (macOS/Windows/Linux) cho agent; cần desktop/GUI để dùng                                       |
-| 33  | `pi-impeccable`                       | chạy Impeccable skills từ pi mà không chặn agent                                                                  |
-| 34  | `modern-web-guidance`                 | tra cứu best practices web hiện đại (HTML/CSS/API trình duyệt, Chrome extensions)                                |
-| 35  | `@latentminds/pi-quotas`              | theo dõi quota/rate limit còn lại của provider đã cấu hình: `/quotas`, `/tokens`, `/quotas:settings`, footer status + cảnh báo quota; đọc credential sẵn có trong `auth.json`, không tạo secret mới |
+| 9   | `pi-simplify`                        | review code vừa đổi: clarity, consistency, maintainability                                                        |
+| 10  | `pi-footer`                          | statusline nhiều hàng, tùy biến (statusline hiện dùng `pi-fast-tui`)                                              |
+| 11  | `pi-powerline-footer`                | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`)                                                   |
+| 12  | `statusline-pi`                      | statusline bổ sung                                                                                                |
+| 13  | `pi-memory`                          | memory + semantic search (qmd) trên daily log / long-term / scratchpad                                            |
+| 14  | `pi-worktree`                        | quản lý git worktree, workspace cô lập 1 lệnh                                                                     |
+| 15  | `@99percentpeople/pi-todo`           | todo nguyên tử tối giản: xoá bằng omission, sống qua compaction                                                   |
+| 16  | `@juicesharp/rpiv-ask-user-question` | hỏi user bằng questionnaire trắc nghiệm thay vì đoán                                                              |
+| 17  | `@juicesharp/rpiv-btw`               | `/btw`: hỏi nhanh 1 câu bằng main model không làm bẩn hội thoại                                                   |
+| 18  | `@pi-unipi/notify`                   | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup)            |
+| 19  | `pi-smart-fetch` **(pin 0.3.23)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
+| 20  | `pi-advisor-flow`                    | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
+| 21  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
+| 22  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
+| 23  | `@pinet/model-aware-compaction`      | compaction theo cửa sổ model — **tắt**, `compaction-policy.ts` đã làm việc này                                    |
+| 24  | `pi-multix`                          | sinh/xử lý media qua multix CLI (credential ở `~/.multix/.env`)                                                   |
+| 25  | `pi-fast-tui`                        | TUI: header, footer, thinking peek, card cho từng tool + card `codemode` (thay `pi-footer`)                       |
+| 26  | `pi-farm`                            | CLI `pp` (farm/parallel) — extension `pp-tmux` tắt qua `"extensions": []`                                         |
+| 27  | `@iiiokojiadbi/shift`                | memory bền theo project: `/shift` ghi "thư cho chính mình" (decisions, đã verify, việc tiếp theo) để session sau tiếp tục |
+| 28  | `auto-permission-system`             | zero-trust: sandbox OS (bwrap) cho bash, tool guard read/write/MCP, quét secret + redact, audit log; `/security`, `/sandbox`, `/permission-mode` |
+| 29  | `pi-decision-router`                 | tự trả lời câu hỏi của agent bằng child `pi --no-tools` (env trong `decision-router.sh`), audit JSONL; `/decision-router-status`, `-log`, `-toggle`. **TẮT trong terminal tương tác** (`PI_DECISION_ROUTER_ENABLED=0`) vì chặn `ctx.ui.select` của `/permission-mode`; bot/systemd không source `~/.bashrc` nên vẫn ON mặc định |
+| 30  | `@twkrash/pi-session-inspector`       | local-first analytics cho session pi: token/cost, models, tool calls, subagent/AgentRun, skills, history; lệnh `/session-inspector` (`ui`/`tui`/`snapshot`/`json`) đọc session JSONL đã lưu. Vá `pi-setup-patch-extensions.mjs`: UI bind IPv4 `tailscale0` (hoặc `PI_SESSION_INSPECTOR_HOST`), Host/Origin/CSP/WebSocket live theo host đó → mở trực tiếp qua tailnet (peer chỉ loopback + 100.64.0.0/10) |
+| 31  | `@injaneity/pi-computer-use`          | quan sát và điều khiển app GUI (macOS/Windows/Linux) cho agent; cần desktop/GUI để dùng                                       |
+| 32  | `pi-impeccable`                       | chạy Impeccable skills từ pi mà không chặn agent                                                                  |
+| 33  | `modern-web-guidance`                 | tra cứu best practices web hiện đại (HTML/CSS/API trình duyệt, Chrome extensions)                                |
+| 34  | `@latentminds/pi-quotas`              | theo dõi quota/rate limit còn lại của provider đã cấu hình: `/quotas`, `/tokens`, `/quotas:settings`, footer status + cảnh báo quota; đọc credential sẵn có trong `auth.json`, không tạo secret mới |
 
 
 > Version **chỉ để tham khảo tại thời điểm snapshot**; source of truth là `config/settings.json`.
@@ -451,6 +451,10 @@ provider — không tạo secret mới.
 
 - `/quotas` — dashboard tất cả provider; `/tokens` — token/cost theo session.
 - `/quotas:settings` — bật/tắt widget footer, cảnh báo quota và từng nhóm lệnh.
+- Footer (dưới dòng status `pi-footer` của package `pi-footer`) có 2 dòng thuộc package này:
+  `pi-quotas-usage` (`5h:95% left (↺in 2h 25m) weekly:... monthly:...`) và
+  `pi-quotas-token-status` (`5h:$0.21 · wk:$0.55 · mo:$0.83`). Dòng `zen 5% ↻2h25m · ...`
+  trước đây là của `@narumitw/pi-usage`, đã gỡ để tránh trùng quota.
 - Config đã backup: `config/extensions/quotas.json`.
 - Package nằm trong `config/settings.json` (`npm:@latentminds/pi-quotas`); máy mới chỉ
   cần `./scripts/pi-setup-restore.sh --install` để pi tự cài lại.

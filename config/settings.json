@@ -16,7 +16,6 @@
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-goal-x",
     "npm:pi-background-tasks@2.7.0",
-    "npm:@narumitw/pi-usage",
     "npm:pi-simplify",
     {
       "source": "npm:pi-powerline-footer",
