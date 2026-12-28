@@ -1,0 +1,8 @@
+[Unit]
+Description=Re-apply pi extension patches overwritten by pi update
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/juju/juju-projects/repo/juju-pi-setup
+ExecStart=/home/juju/juju-projects/repo/juju-pi-setup/scripts/pi-setup-patch-extensions-auto.sh
+Nice=10

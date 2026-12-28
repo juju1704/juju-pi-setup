@@ -39,4 +39,56 @@ if [ -x "$pi_node_bin/node" ]; then
 fi
 PI_MANAGED_INSTALL_ROOT=$pi_agent_dir/install
 export PI_MANAGED_INSTALL_ROOT
+
+# >>> juju-pi-setup pkg-update-guard >>>
+# Guard `pi update|install|remove|uninstall` (which rewrites ~/.pi/agent/npm)
+# against concurrent pi turns: the updater takes an exclusive flock and notifies
+# running MausBot bots, while other pi invocations wait for it to finish.
+pi_pkg_lock=$pi_agent_dir/.pkg-update.lock
+pi_pkg_wait=${PI_PKG_LOCK_WAIT:-180}
+pi_pkg_hold=${PI_PKG_LOCK_HOLD:-10}
+
+pi_pkg_notify() {
+  [ "${PI_PKG_NOTIFY:-1}" = "0" ] && return 0
+  command -v openmausbot >/dev/null 2>&1 || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  working_ids=$(timeout 5 openmausbot status --json 2>/dev/null | jq -r '.bots[]? | select(.state == "working" or ((.working // 0) > 0)) | .id' 2>/dev/null) || return 0
+  [ -n "$working_ids" ] || return 0
+  msg='pi đang cập nhật gói (~/.pi/agent/npm), đợi tí nhé.'
+  for bot_id in $working_ids; do
+    timeout 5 openmausbot send "$bot_id" "$msg" >/dev/null 2>&1 || true
+  done
+}
+
+case "${1:-}" in
+  update|install|remove|uninstall)
+    if ! command -v flock >/dev/null 2>&1 || ! printf '' >>"$pi_pkg_lock" 2>/dev/null; then
+      printf 'pi: không dùng được lock file %s — chạy tiếp không khoá.\n' "$pi_pkg_lock" >&2
+      exec "$pi_release_bin" "$@"
+    fi
+    exec 9>>"$pi_pkg_lock"
+    if ! flock -x -w "$pi_pkg_wait" 9; then
+      printf 'pi: đang có lượt pi khác giữ khoá cập nhật (%s) — đã chờ %ss, thử lại sau.\n' "$pi_pkg_lock" "$pi_pkg_wait" >&2
+      exit 75
+    fi
+    pi_pkg_notify
+    exec "$pi_release_bin" "$@"
+    ;;
+esac
+
+if command -v flock >/dev/null 2>&1 && printf '' >>"$pi_pkg_lock" 2>/dev/null; then
+  exec 9>>"$pi_pkg_lock"
+  if ! flock -s -w "$pi_pkg_wait" 9; then
+    printf 'pi: đang cập nhật gói (~/.pi/agent/npm) — đã chờ %ss, thử lại sau.\n' "$pi_pkg_wait" >&2
+    exit 75
+  fi
+  # Keep the shared lock for a short startup window without leaking fd 9 into
+  # pi: avoids a deadlock when a session itself runs `pi update`, and avoids
+  # holding the lock for the whole interactive session.
+  if [ "${pi_pkg_hold:-10}" -gt 0 ] 2>/dev/null; then
+    ( sleep "$pi_pkg_hold" </dev/null >/dev/null 2>&1 ) &
+  fi
+  exec 9>&-
+fi
 exec "$pi_release_bin" "$@"
+# <<< juju-pi-setup pkg-update-guard <<<

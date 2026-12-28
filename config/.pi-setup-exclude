@@ -22,3 +22,7 @@ extensions/*.bak*
 # bin/fd là binary ~3.7MB build theo kiến trúc máy — không đưa vào repo config.
 # Trên máy mới cài lại bằng package manager (fd-find), không restore từ đây.
 bin/fd
+
+# Backup launcher gốc do pi-pkg-update-guard.mjs tạo trên từng máy; bản chuẩn
+# (có guard) đã nằm ở config/bin/pi.
+bin/pi.pre-pkg-guard

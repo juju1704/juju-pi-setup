@@ -2,9 +2,9 @@
 
 # juju-pi-setup
 
-**Snapshot portable của setup [`pi`](https://github.com/earendil-works/pi) coding-agent — clone là dựng lại đủ 30 extension trên máy khác.**
+**Snapshot portable của setup [`pi`](https://github.com/earendil-works/pi) coding-agent — clone là dựng lại đủ 35 extension trên máy khác.**
 
-pi `1.6.1` · Node `24` · Linux headless server · updated 2026-11-26
+pi `1.11.0` · Node `24` · Linux headless server · updated 2026-12-24
 
 Fork/ý tưởng từ [mrgoonie/zuey-pi-setup](https://github.com/mrgoonie/zuey-pi-setup).
 
@@ -48,8 +48,8 @@ pi auth check --provider opencode-go   # và /login trong pi cho từng provider
 ```
 
 > **Headless server:** snapshot này chạy trên Linux server không GUI. `pi-browser-use`
-> và `@injaneity/pi-computer-use` **đã bị gỡ** khỏi manifest (cần Chrome/desktop) —
-> duyệt web dùng `pi-smart-fetch` + `pi-web-access` thay thế.
+> không nằm trong manifest — duyệt web dùng `pi-smart-fetch` + `pi-web-access` thay thế.
+> `@injaneity/pi-computer-use` có trong manifest nhưng cần desktop/GUI để dùng.
 
 Chi tiết đầy đủ: [**`docs/pi-setup-migration.md`**](./docs/pi-setup-migration.md).
 
@@ -63,6 +63,9 @@ juju-pi-setup/
 ├── docs/
 │   ├── pi-setup-migration.md        hướng dẫn chi tiết + troubleshooting
 │   ├── skill-packs.md               skill pack ngoài repo (reverse-skill) + cách cài
+│   ├── openmausbot-pi-skills.md     pi làm nguồn skill cho OpenMausBot
+│   ├── openmausbot-pi-full-config.md  pi trong OpenMausBot chạy thẳng ~/.pi/agent
+│   ├── openmausbot-pi-subagents.md  hiện subagent pi trong chat OpenMausBot
 │   └── journals/                    nhật ký thay đổi setup theo ngày
 ├── fonts/                           JetBrains Mono 1.0.2 (font terminal, OFL-1.1)
 ├── scripts/
@@ -71,14 +74,24 @@ juju-pi-setup/
 │   ├── pi-setup-verify-advisor.mjs  validate advisor.json theo schema thật của pi-advisor-flow
 │   ├── pi-lens-compact-lsp-status.mjs  vá bundle pi-lens để status LSP gọn (xem ghi chú)
 │   ├── pi-setup-patch-extensions.mjs   vá stale-ctx (pi-footer, pi-goal-x, auto-permission-system) + node-notifier main
-│   ├── pi-farm-pp-tmux-sync.mjs        sinh bản copy pp-tmux đổi tool `todo` → `pp_todo`
+│   ├── pi-setup-patch-extensions-auto.sh  gọi patcher khi --check thiếu (cho timer 5 phút)
+│   ├── pi-setup-patch-privacy-hook.mjs  giữ grant APPROVED: dùng lại 4h/phiên trong hook AgentKit
+│   ├── pi-setup-patch-core.mjs         vá Pi core: bash exit-1 probe non-error + guard NOTE block non-error
+│   ├── pi-farm-pp-tmux-sync.mjs        sinh bản copy pp-tmux đổi tool `todo` → `pp_todo` (nạp lười pi-farm/src)
+│   ├── pi-pkg-update-guard.mjs         cài guard khoá cập nhật pi + notify bot MausBot (config/bin/pi)
 │   ├── install-reverse-skill.sh        symlink pack reverse-skill vào juju-agent-skills + claude
-│   └── pi-sync-qwen-provider.mjs       khai báo provider qwen-token-plan-individual vào models.json
+│   ├── pi-sync-qwen-provider.mjs       khai báo/tái dựng provider qwen (đang tắt, giữ để bật lại)
+│   ├── patch-openmausbot-pi-skills.mjs     OpenMausBot: pi làm nguồn skill (--check/--install/--revert)
+│   ├── patch-openmausbot-pi-config.mjs     OpenMausBot: pi chạy thẳng ~/.pi/agent
+│   ├── patch-openmausbot-pi-subagents.mjs  OpenMausBot: subagent pi thành message kind=subagent
+│   └── pi-subagents-bridge.js          bridge chèn vào driver pi của OpenMausBot
+├── systemd/
+│   └── pi-setup-patch-extensions.{service,timer}  auto re-apply extension patches mỗi 5 phút
 ├── backups/
 │   └── pi-setup-portable.tar.gz     bundle sẵn sàng tải (đã lọc)
 └── config/                          snapshot setup (plain file, git-diff được)
     ├── .pi-setup-exclude            glob loại trừ — backup tôn trọng file này
-    ├── settings.json                manifest 27 packages + model/theme/compaction
+    ├── settings.json                manifest 35 packages + model/theme/compaction
     │                                (có path tuyệt đối: extension opencode-console,
     │                                 thư mục skills — xem mục tương ứng)
     ├── advisor.json                 config pi-advisor-flow (ở gốc config dir)
@@ -86,10 +99,10 @@ juju-pi-setup/
     ├── external-configs.txt         manifest: file nào đi về đâu khi restore
     ├── APPEND_SYSTEM.md             system prompt bổ sung
     ├── models-store.json            catalog model (đỡ phải chờ refresh)
-    ├── models.json                  provider tự khai (daohp, opencode-go, qwen); key qua env hoặc auth.json
+    ├── models.json                  provider tự khai (daohp, qwen đang tắt); key qua env hoặc auth.json
     ├── model-fallback/
     │   └── config.json              rule của pi-model-fallback
-    ├── bin/                         script tự viết (sync-omniroute-models.sh); bin/fd bị exclude
+    ├── bin/                         launcher `pi` có pkg-update-guard + script tự viết (sync-litellm-models.sh); bin/fd, bin/pi.pre-pkg-guard bị exclude
     └── extensions/                  extension viết tay, không có trên npm
         ├── compaction-policy.ts     trigger compaction duy nhất của setup
         └── pi-footer.json           layout statusline pi-footer (giữ để bật lại)
@@ -162,9 +175,9 @@ EXTERNAL_CONFIGS=(
 
 ---
 
-## 30 extension trong snapshot
+## 35 extension trong snapshot
 
-`settings.json` hiện có 29 mục — `pi-footer` (dòng 11) đã gỡ khỏi danh sách, chỉ còn file config statusline.
+`settings.json` hiện có 35 mục.
 
 
 | #   | Package                              | Chức năng                                                                                                         |
@@ -179,7 +192,7 @@ EXTERNAL_CONFIGS=(
 | 8   | `pi-model-fallback`                  | đổi sang model fallback theo **rule** (provider/model + HTTP 429/5xx) khi provider lỗi                            |
 | 9   | `@narumitw/pi-usage`                 | hiển thị usage tài khoản                                                                                          |
 | 10  | `pi-simplify`                        | review code vừa đổi: clarity, consistency, maintainability                                                        |
-| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (hiện **tắt**, thay bằng `pi-fast-tui`)                                           |
+| 11  | `pi-footer`                          | statusline nhiều hàng, tùy biến (statusline hiện dùng `pi-fast-tui`)                                              |
 | 12  | `pi-powerline-footer`                | status bar kiểu powerline (hiện **tắt** qua `"extensions": []`)                                                   |
 | 13  | `statusline-pi`                      | statusline bổ sung                                                                                                |
 | 14  | `pi-memory`                          | memory + semantic search (qmd) trên daily log / long-term / scratchpad                                            |
@@ -188,7 +201,7 @@ EXTERNAL_CONFIGS=(
 | 17  | `@juicesharp/rpiv-ask-user-question` | hỏi user bằng questionnaire trắc nghiệm thay vì đoán                                                              |
 | 18  | `@juicesharp/rpiv-btw`               | `/btw`: hỏi nhanh 1 câu bằng main model không làm bẩn hội thoại                                                   |
 | 19  | `@pi-unipi/notify`                   | notify khi agent xong/lỗi: OS native, Gotify, Telegram, ntfy (⚠ config chứa credential — không backup)            |
-| 20  | `pi-smart-fetch` **(pin 0.3.17)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
+| 20  | `pi-smart-fetch` **(pin 0.3.23)**    | `web_fetch` giả TLS fingerprint desktop + defuddle extraction                                                     |
 | 21  | `pi-advisor-flow`                    | Executor/Advisor: ý kiến thứ 2 từ model mạnh hơn, review gate trước plan / sau fail lặp / trước khi kết luận xong |
 | 22  | `@tmustier/pi-session-recap`         | recap "while you were away" khi quay lại session                                                                  |
 | 23  | `pi-lens`                            | LSP diagnostics + navigation, linter/type-checker, formatter, ast-grep/tree-sitter                                |
@@ -198,7 +211,12 @@ EXTERNAL_CONFIGS=(
 | 27  | `pi-farm`                            | CLI `pp` (farm/parallel) — extension `pp-tmux` tắt qua `"extensions": []`                                         |
 | 28  | `@iiiokojiadbi/shift`                | memory bền theo project: `/shift` ghi "thư cho chính mình" (decisions, đã verify, việc tiếp theo) để session sau tiếp tục |
 | 29  | `auto-permission-system`             | zero-trust: sandbox OS (bwrap) cho bash, tool guard read/write/MCP, quét secret + redact, audit log; `/security`, `/sandbox`, `/permission-mode` |
-| 30  | `pi-decision-router`                 | tự trả lời câu hỏi của agent bằng child `pi --no-tools` (env trong `decision-router.sh`), audit JSONL; `/decision-router-status`, `-log`, `-toggle` |
+| 30  | `pi-decision-router`                 | tự trả lời câu hỏi của agent bằng child `pi --no-tools` (env trong `decision-router.sh`), audit JSONL; `/decision-router-status`, `-log`, `-toggle`. **TẮT trong terminal tương tác** (`PI_DECISION_ROUTER_ENABLED=0`) vì chặn `ctx.ui.select` của `/permission-mode`; bot/systemd không source `~/.bashrc` nên vẫn ON mặc định |
+| 31  | `@twkrash/pi-session-inspector`       | local-first analytics cho session pi: token/cost, models, tool calls, subagent/AgentRun, skills, history; lệnh `/session-inspector` (`ui`/`tui`/`snapshot`/`json`) đọc session JSONL đã lưu. Vá `pi-setup-patch-extensions.mjs`: UI bind IPv4 `tailscale0` (hoặc `PI_SESSION_INSPECTOR_HOST`), Host/Origin/CSP/WebSocket live theo host đó → mở trực tiếp qua tailnet (peer chỉ loopback + 100.64.0.0/10) |
+| 32  | `@injaneity/pi-computer-use`          | quan sát và điều khiển app GUI (macOS/Windows/Linux) cho agent; cần desktop/GUI để dùng                                       |
+| 33  | `pi-impeccable`                       | chạy Impeccable skills từ pi mà không chặn agent                                                                  |
+| 34  | `modern-web-guidance`                 | tra cứu best practices web hiện đại (HTML/CSS/API trình duyệt, Chrome extensions)                                |
+| 35  | `@latentminds/pi-quotas`              | theo dõi quota/rate limit còn lại của provider đã cấu hình: `/quotas`, `/tokens`, `/quotas:settings`, footer status + cảnh báo quota; đọc credential sẵn có trong `auth.json`, không tạo secret mới |
 
 
 > Version **chỉ để tham khảo tại thời điểm snapshot**; source of truth là `config/settings.json`.
@@ -314,8 +332,8 @@ nhất là `eval` (Python/JS cell, có helper browser/computer), mặc định �
 ## Statusline
 
 Statusline hiện là **`pi-fast-tui`** (header + footer + thinking peek + card tool). `pi-footer`
-đã bỏ khỏi `packages`, nên `config/extensions/pi-footer.json` chỉ còn để tham chiếu khi cần
-bật lại: thêm `"npm:pi-footer"`, bỏ `"npm:pi-fast-tui"`, rồi `/reload`.
+nằm trong `packages`; `config/extensions/pi-footer.json` giữ layout 3 hàng khi cần bật lại:
+bỏ `"npm:pi-fast-tui"`, rồi `/reload`.
 
 ### pi-footer (khi bật lại)
 
@@ -357,26 +375,22 @@ Rồi trỏ terminal về font đó. Bỏ qua nếu đổi `iconMode` sang `emoj
 /model-fallback:reset    # xoá durable state, về model trước fallback
 ```
 
-Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 4 rule, thành chuỗi
-3 tầng: `daohp/opencode-go/*` → `opencode-go/*` → `qwen-token-plan-individual/*` (bản flash và
-pro). `state.json` cùng thư mục là state theo máy → không backup.
+Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 3 rule: mặc định
+executor là `opencode-go/deepseek-v4.1-flash-fast`; khi lỗi 429/5xx thì bản fast và bản
+thường đều rơi về `daohp/opencode-go/deepseek-v4.1-flash`, còn daohp quay lại bản fast.
+`opencode-go/deepseek-v4-pro` bị tắt model access trong workspace Go Plus và
+`opencode/deepseek-v4.1-flash-ultra-fast` cần balance OpenCode API (không thuộc Go Plus) nên
+đã gỡ khỏi `enabledModels` và `models.json` ngày 28/12/2026.
+`qwen-token-plan-individual` tắt
+ngày 28/12/2026 (chuyển sang OpenCode Go Plus) nhưng **vẫn giữ block provider trong
+`models.json` + key trong `auth.json` để bật lại khi cần**: chỉ thêm model qwen vào
+`enabledModels` (và đổi default nếu muốn). Advisor hiện trỏ `opencode-go/qwen4-max`.
+`state.json` cùng thư mục là state theo máy → không backup.
 
-Mỗi đích fallback **phải là provider được khai trong `models.json`**. Provider chỉ có trong
-`models-store.json` (catalog cache pi fetch về) là bẫy: cache bị prune → tầng đó chết với
-`model not found` và cả turn fail. Đó là lý do `qwen-token-plan-individual` được khai tường
-minh bằng `scripts/pi-sync-qwen-provider.mjs` (đọc metadata từ cache, ghi block provider vào
-`models.json`; KHÔNG ghi key — pi lấy credential từ `auth.json` theo tên provider, nên máy phải
-đã `pi auth login qwen-token-plan-individual`):
-
-```bash
-node scripts/pi-sync-qwen-provider.mjs --check                        # xem sẽ đổi gì
-node scripts/pi-sync-qwen-provider.mjs                                # ghi vào ~/.pi/agent/models.json
-node scripts/pi-sync-qwen-provider.mjs --out config/models.json       # cập nhật mirror
-node scripts/pi-sync-qwen-provider.mjs --models qwen4-max --api-key-env QWEN_API_KEY
-```
-
-`qwen4-max` nằm trong danh sách model mặc định của script vì `advisor` trong `advisor.json`
-trỏ `qwen-token-plan-individual/qwen4-max`; bỏ nó ra thì advisor không chạy.
+Mỗi đích fallback **phải là provider được khai trong `models.json` hoặc registry của extension**.
+Provider chỉ có trong `models-store.json` (catalog cache pi fetch về) là bẫy: cache bị prune →
+tầng đó chết với `model not found` và cả turn fail. `scripts/pi-sync-qwen-provider.mjs` vẫn
+giữ để tái dựng block qwen từ cache nếu cần.
 
 > ⚠️ Lỗi kết nối **không có HTTP status** (ECONNRESET, `terminated`, `Request timed out.`)
 > được extension map thành `503`, nên rule vẫn bắn. Nhưng fallback không cứu được sự cố
@@ -427,6 +441,22 @@ shape, không đoán bừa). `npm update` ghi đè bundle → chạy lại scrip
 
 ---
 
+## pi-quotas (theo dõi hạn mức provider)
+
+`@latentminds/pi-quotas` hiển thị quota/rate limit còn lại của các provider đã cấu hình
+(Anthropic, OpenAI Codex, GitHub Copilot, OpenRouter, Synthetic, Grok, Z.ai, OpenCode Go,
+Kimi Code, Ollama Cloud). Extension đọc credential sẵn có trong `~/.pi/agent/auth.json`
+(và `~/.codex/auth.json`, `OPENCODE_GO_API_KEY`… nếu có) để gọi endpoint usage của từng
+provider — không tạo secret mới.
+
+- `/quotas` — dashboard tất cả provider; `/tokens` — token/cost theo session.
+- `/quotas:settings` — bật/tắt widget footer, cảnh báo quota và từng nhóm lệnh.
+- Config đã backup: `config/extensions/quotas.json`.
+- Package nằm trong `config/settings.json` (`npm:@latentminds/pi-quotas`); máy mới chỉ
+  cần `./scripts/pi-setup-restore.sh --install` để pi tự cài lại.
+
+---
+
 ## Compaction: khi nào compact vs summary được dài bao nhiêu
 
 Hai nút độc lập, gộp làm một là cách để session chết với
@@ -473,6 +503,43 @@ node scripts/pi-setup-patch-extensions.mjs --check   # báo trạng thái: 0 = �
 
 > ⚠ Vá nằm trong `node_modules` → **chạy lại sau mỗi `pi update`** hoặc cài lại package.
 
+### `pi-setup-patch-extensions-auto.sh` + `systemd/`
+
+Theo dõi patch extension bằng timer user mỗi 5 phút (`--check` rồi chỉ gọi patcher khi
+thiếu, rẻ ~0.1s). Cài/cập nhật unit từ repo (đường dẫn WorkingDirectory/ExecStart ghi
+cứng repo này — sửa nếu clone ở chỗ khác):
+
+```bash
+cp systemd/pi-setup-patch-extensions.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now pi-setup-patch-extensions.timer
+```
+
+### `pi-setup-patch-privacy-hook.mjs`
+
+Vá hook AgentKit `privacy-block.cjs` để grant `APPROVED:` đã duyệt dùng lại **4 giờ trong
+phiên** (marker vẫn bắt buộc mỗi lần), tránh vòng lặp block khi bot đọc 2 file liên tiếp;
+ghiệm `agentkit-hooks-engineer` nằm ngoài npm nên chỉ mất khi cài lại AgentKit. Chi tiết
+ca test: [`docs/journals/2026-12-21-chef-tool-errors-case-study.md`](./docs/journals/2026-12-21-chef-tool-errors-case-study.md).
+
+```bash
+node scripts/pi-setup-patch-privacy-hook.mjs --check   # 0 = đã vá, 1 = cần áp, 2 = lỗi anchor
+node scripts/pi-setup-patch-privacy-hook.mjs           # vá (idempotent, backup .bak-pi-setup)
+```
+
+### `pi-setup-patch-core.mjs`
+
+Vá trực tiếp package managed Pi (`~/.pi/agent/install/releases/<current-version>/node_modules/@earendil-works/`): bash tool trong cả bundle CLI (`pi-coding-agent/dist/bundle/chunks/chunk-MQWENWES.js`) lẫn bản unbundled (`pi-coding-agent/dist/core/tools/bash.js`) không còn đánh `isError` cho exit 1 của probe `grep/rg/diff/test` cuối lệnh (thay bằng `[exit 1: no matches/false]`); `pi-agent-core/dist/agent-loop.js` và bản bundle của nó không đánh `isError` cho guard block có reason bắt đầu `NOTE: This is not an error` (tool vẫn không chạy). `--root <dir>` để test trên bản copy; backup `.bak-pi-setup-patch`, idempotent, có `--revert`/`--self-test`.
+
+```bash
+node scripts/pi-setup-patch-core.mjs --self-test
+node scripts/pi-setup-patch-core.mjs --check
+node scripts/pi-setup-patch-core.mjs --install
+node scripts/pi-setup-patch-core.mjs --revert
+```
+
+> ⚠ Vá nằm trong managed Pi release → **chạy lại sau mỗi `pi update`**; `upgrade-mausbot.sh` cũng gọi lại sau khi nâng OpenMausBot.
+
 ### `pi-farm-pp-tmux-sync.mjs`
 
 `pi-farm` đăng ký tool `todo`, trùng tên với tool `todo` của `@99percentpeople/pi-todo`.
@@ -497,13 +564,45 @@ node scripts/pi-farm-pp-tmux-sync.mjs           # sinh lại bản copy từ pac
 node scripts/pi-farm-pp-tmux-sync.mjs --check   # 0 = khớp pi-farm hiện tại, 1 = cần sync
 ```
 
-Script tự rewrite import `../src/*` → `../npm/node_modules/pi-farm/src/*` (tương đối với
-chính file extension, không hard-code `$HOME`), đổi tên tool, rồi validate (import target
-tồn tại, `node --check`). Anchor không khớp hoặc validate fail → exit 2 và **không** ghi
-(file cũ giữ nguyên). Idempotent; cảnh báo nếu settings vẫn bật bundled extension.
+Script rewrite mọi static import từ `../src/*` sang nạp lười `__piFarmModule()`
+(`createRequire` trong `try/catch`; tương đối với chính file extension, không hard-code
+`$HOME`) — nếu `pi update` tạm xoá `pi-farm/src/*` thì extension vẫn load được, chỉ tool
+báo lỗi khi dùng thay vì giết pi. Script cũng đổi tên tool và validate (không còn static
+import tới `pi-farm/src`, còn `pp_todo`, `node --check`). Anchor không khớp hoặc validate
+fail → exit 2 và **không** ghi (file cũ giữ nguyên). Idempotent; cảnh báo nếu settings vẫn
+bật bundled extension.
 
-> ⚠ Bản copy import `src/*` **sống** từ package pi-farm → **chạy lại sau mỗi
+> ⚠ Bản copy dùng `src/*` **sống** từ package pi-farm → **chạy lại sau mỗi
 > `pi update pi-farm`**, rồi `/reload` trong pi.
+
+### `pi-pkg-update-guard.mjs`
+
+`pi update|install|remove|uninstall` ghi đè toàn bộ `~/.pi/agent/npm`; một turn MausBot
+spawn đúng lúc đó sẽ chết vì extension import phải file tạm thời chưa có
+(`Cannot find module '../npm/node_modules/pi-farm/src/panel.js'` → `pi process exited
+before replying`). Guard nằm trong launcher `~/.pi/agent/bin/pi` (mirror tại
+`config/bin/pi`), dùng chung cho terminal và MausBot:
+
+- lệnh update/install/remove/uninstall lấy **flock độc quyền**
+  `~/.pi/agent/.pkg-update.lock`, gửi `openmausbot send` tới các bot đang working
+  ("pi đang cập nhật gói, đợi tí") rồi mới chạy pi thật, giữ khoá tới khi xong;
+- mọi lệnh `pi` khác lấy **flock chia sẻ** (chờ update xong, timeout rồi báo lỗi),
+  giữ khoá thêm 10s đầu để pi kịp nạp extension nhưng không để fd khoá lọt vào phiên
+  (tránh deadlock khi chính phiên chạy `pi update`);
+- fail-soft: thiếu `flock`/`jq`/`openmausbot` hoặc server MausBot tắt thì vẫn chạy pi
+  bình thường, chỉ bỏ khoá/notify.
+
+```bash
+node scripts/pi-pkg-update-guard.mjs --check      # 0 = khớp config/bin/pi
+node scripts/pi-pkg-update-guard.mjs --install    # backup → ~/.pi/agent/bin/pi.pre-pkg-guard
+node scripts/pi-pkg-update-guard.mjs --self-test  # test lock/notify/timeout bằng stub
+node scripts/pi-pkg-update-guard.mjs --revert
+```
+
+Biến môi trường: `PI_PKG_LOCK_WAIT` (mặc định 180s), `PI_PKG_LOCK_HOLD` (mặc định 10s),
+`PI_PKG_NOTIFY=0` để tắt notification. Hết thời gian chờ lock, launcher thoát **exit 75**
+kèm thông báo "đang cập nhật gói … thử lại sau". Sau khi restore `config/bin/pi` đã có sẵn
+guard; nếu launcher bị ghi đè (cài lại pi), chạy lại `--install`.
 
 ### `pi-setup-backup.sh`
 
@@ -590,6 +689,22 @@ của pack, chạy riêng khi bạn muốn.
 
 ---
 
+## OpenMausBot patches (OpenMausBot→pi)
+
+3 patch vá bundle `dist-server/` của gói npm `openmausbot` sau mỗi lần nâng MausBot;
+chủ sở hữu là **Pi Keeper**. Pipeline `juju-devops/tools/upgrade/upgrade-mausbot.sh`
+tự gọi chúng (check → install → restart → verify; rollback cũng áp lại cả ba).
+
+```bash
+node scripts/patch-openmausbot-pi-skills.mjs --check      # map skill pi vào Bot Settings → Skills
+node scripts/patch-openmausbot-pi-config.mjs --check      # lượt pi chạy thẳng ~/.pi/agent
+node scripts/patch-openmausbot-pi-subagents.mjs --check   # subagent pi hiện trong chat
+```
+
+Chi tiết: [`docs/openmausbot-pi-skills.md`](./docs/openmausbot-pi-skills.md),
+[`docs/openmausbot-pi-full-config.md`](./docs/openmausbot-pi-full-config.md),
+[`docs/openmausbot-pi-subagents.md`](./docs/openmausbot-pi-subagents.md).
+
 ## Hạn chế đã biết
 
 - **`auth.json` không trong repo** (secret) → `/login` lại ở máy mới.
@@ -602,9 +717,12 @@ cài lại global cho version đó.
 - **Vá `pi-footer`/`node-notifier` nằm trong `node_modules`** → chạy lại `pi-setup-patch-extensions.mjs`
 sau mỗi `pi update` (riêng `node-notifier` mất vá mỗi khi `@pi-unipi/notify` được cài lại,
 vì `node-notifier@^12` là ESM-only — xem mục Troubleshooting trong `docs/pi-setup-migration.md`).
-- **Bản copy `pp-tmux` (tool `pp_todo`)** import `src/*` sống từ package `pi-farm` →
-chạy lại `pi-farm-pp-tmux-sync.mjs` sau mỗi `pi update pi-farm`; script fail (exit 2) thay
-vì ghi file hỏng khi upstream đổi cấu trúc.
+- **Bản copy `pp-tmux` (tool `pp_todo`)** nạp lười `pi-farm/src/*` (thiếu package tạm thời
+không giết pi, chỉ tool lỗi khi dùng) → vẫn chạy lại `pi-farm-pp-tmux-sync.mjs` sau mỗi
+`pi update pi-farm`; script fail (exit 2) thay vì ghi file hỏng khi upstream đổi cấu trúc.
+- **Guard cập nhật pi** nằm trong launcher `~/.pi/agent/bin/pi` (mirror `config/bin/pi`) →
+nếu cài lại pi ghi đè launcher, chạy `node scripts/pi-pkg-update-guard.mjs --install`.
+Sau restore, `config/bin/pi` đã có sẵn guard.
 
 ---
 

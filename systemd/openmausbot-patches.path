@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch OpenMausBot package for updates that wipe patches
+
+[Path]
+PathModified=/home/juju/.nvm/versions/node/v24.22.0/lib/node_modules/openmausbot/dist-server
+PathModified=/home/juju/.nvm/versions/node/v24.22.0/lib/node_modules/openmausbot/package.json
+Unit=openmausbot-patches.service
+
+[Install]
+WantedBy=paths.target

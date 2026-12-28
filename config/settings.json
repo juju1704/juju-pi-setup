@@ -1,9 +1,9 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.12.0",
   "theme": "light/dark",
-  "defaultProvider": "litellm",
-  "defaultModel": "opencode_go/deepseek-v4.1-flash",
-  "defaultThinkingLevel": "high",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash-fast",
+  "defaultThinkingLevel": "low",
   "defaultProjectTrust": "always",
   "tuiMode": "fullscreen",
   "defaultTools": [
@@ -15,7 +15,7 @@
     "npm:pi-subagents",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-goal-x",
-    "npm:pi-background-tasks",
+    "npm:pi-background-tasks@2.7.0",
     "npm:@narumitw/pi-usage",
     "npm:pi-simplify",
     {
@@ -24,7 +24,7 @@
     },
     "npm:pi-memory",
     "npm:pi-worktree",
-    "npm:pi-smart-fetch@0.3.17",
+    "npm:pi-smart-fetch@0.3.23",
     "npm:@juicesharp/rpiv-btw",
     "npm:pi-advisor-flow",
     "npm:@tmustier/pi-session-recap",
@@ -44,12 +44,20 @@
     "npm:pi-fast-tui",
     "npm:@iiiokojiadbi/shift",
     "npm:auto-permission-system",
-    "npm:pi-decision-router"
+    "npm:pi-decision-router",
+    "npm:pi-footer",
+    "npm:@injaneity/pi-computer-use",
+    "npm:pi-impeccable",
+    "npm:modern-web-guidance",
+    "npm:@twkrash/pi-session-inspector",
+    "npm:@latentminds/pi-quotas"
   ],
   "enabledModels": [
-    "litellm/opencode_go/*",
     "opencode-go/deepseek-v4.1-flash",
-    "opencode-go/deepseek-v4-pro"
+    "opencode-go/deepseek-v4.1-flash-fast",
+    "opencode-go/qwen4-max",
+    "daohp/opencode-go/deepseek-v4.1-flash",
+    "daohp/opencode-go/deepseek-v4-pro"
   ],
   "thinkingBudgets": {
     "medium": 10240,
@@ -62,6 +70,9 @@
     "modelOverrides": {
       "opencode-go/deepseek-v4.1-flash": {
         "reserveTokens": 60000
+      },
+      "opencode-go/deepseek-v4.1-flash-fast": {
+        "reserveTokens": 60000
       }
     }
   },
@@ -70,6 +81,10 @@
     "rules": [
       {
         "model": "opencode-go/deepseek-v4.1-flash",
+        "activeContextTokens": 400000
+      },
+      {
+        "model": "opencode-go/deepseek-v4.1-flash-fast",
         "activeContextTokens": 400000
       },
       {
@@ -124,22 +139,24 @@
     "/home/juju/juju-projects/repo/juju-daily/skills",
     "/home/juju/juju-projects/repo/juju-chef/skills"
   ],
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.2",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.19.0",
     "{\"source\":\"npm:@tmustier/pi-session-recap\",\"scope\":\"user\"}": "0.6.1",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.1",
-    "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.5",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.9.0",
+    "{\"source\":\"npm:pi-model-fallback\",\"scope\":\"user\"}": "0.6.7",
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.27.0",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.2",
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.73.0",
     "{\"source\":\"npm:pi-fast-tui\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:auto-permission-system\",\"scope\":\"user\"}": "7.3.0",
-    "{\"source\":\"npm:pi-decision-router\",\"scope\":\"user\"}": "0.3.13"
+    "{\"source\":\"npm:pi-decision-router\",\"scope\":\"user\"}": "0.3.16",
+    "{\"source\":\"npm:pi-impeccable\",\"scope\":\"user\"}": "0.1.0",
+    "{\"source\":\"npm:@twkrash/pi-session-inspector\",\"scope\":\"user\"}": "1.9.0"
   },
   "notices": {
     "cacheMisses": true,
@@ -148,7 +165,7 @@
     "reasoningDrops": true
   },
   "codemode": {
-    "mode": "only"
+    "mode": "on"
   },
   "radiusIntroShown": true
 }

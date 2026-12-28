@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # <summary>
-# Merge the LiteLLM gateway model catalog into ~/.pi/agent/models.json.
-# Only the "litellm" provider block is replaced; omniroute/opencode-go and any
+# Merge the DaoHP gateway model catalog into ~/.pi/agent/models.json.
+# Only the "daohp" provider block is replaced; omniroute/opencode-go and any
 # other provider stay untouched. The gateway lists dead models too, so each id
 # is probed with a 4-token request and only 200s are kept. The gateway returns
 # no model metadata, so contextWindow/maxTokens/reasoning/input are looked up
@@ -9,12 +9,12 @@
 # upstream); unknown models fall back to fixed defaults.
 # Only ids matching $LITELLM_KEEP_RE (default "deepseek") are kept, so the
 # gateway cannot refill the provider with models that duplicate opencode-go.
-# Requires: curl, jq, LITELLM_API_KEY env.
+# Requires: curl, jq, DAOHP_API_KEY env.
 # </summary>
 set -euo pipefail
 
-: "${LITELLM_API_KEY:?missing LITELLM_API_KEY}"
-GATEWAY="${LITELLM_URL:-https://litellm.daohp.com}"
+: "${DAOHP_API_KEY:?missing DAOHP_API_KEY}"
+GATEWAY="${LITELLM_URL:-https://omni.daohp.com}"
 OUT="${1:-$HOME/.pi/agent/models.json}"
 STORE="${PI_MODELS_STORE:-$HOME/.pi/agent/models-store.json}"
 TMP="$(mktemp)"; LIVE="$(mktemp)"
@@ -22,7 +22,7 @@ trap 'rm -f "$TMP" "$LIVE"' EXIT
 
 KEEP_RE="${LITELLM_KEEP_RE:-deepseek}"
 
-ALL_IDS="$(curl -sf -m 20 -H "Authorization: Bearer $LITELLM_API_KEY" \
+ALL_IDS="$(curl -sf -m 20 -H "Authorization: Bearer $DAOHP_API_KEY" \
   "$GATEWAY/v1/models" | jq -r '.data[].id')"
 LISTED="$(printf '%s\n' "$ALL_IDS" | wc -l)"
 IDS="$(printf '%s\n' "$ALL_IDS" | grep -iE "$KEEP_RE" || true)"
@@ -31,7 +31,7 @@ IDS="$(printf '%s\n' "$ALL_IDS" | grep -iE "$KEEP_RE" || true)"
 while IFS= read -r id; do
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 20 \
     -X POST "$GATEWAY/v1/chat/completions" \
-    -H "Authorization: Bearer $LITELLM_API_KEY" \
+    -H "Authorization: Bearer $DAOHP_API_KEY" \
     -H 'Content-Type: application/json' \
     -d "{\"model\":\"$id\",\"messages\":[{\"role\":\"user\",\"content\":\"ok\"}],\"max_tokens\":4,\"stream\":false}")"
   if [ "$code" = "200" ]; then
@@ -47,11 +47,11 @@ jq -n --slurpfile cur "$OUT" --slurpfile cat "$STORE" --argjson ids "$LIVE_IDS" 
   {
     "$schema": "https://pi.dev/schemas/models.schema.json",
     providers: ($cur[0].providers + {
-      litellm: {
-        name: "LiteLLM (shared)",
-        baseUrl: "https://litellm.daohp.com/v1",
+      daohp: {
+        name: "daohp",
+        baseUrl: "https://omni.daohp.com/v1",
         api: "openai-completions",
-        apiKey: "$LITELLM_API_KEY",
+        apiKey: "$DAOHP_API_KEY",
         authHeader: true,
         compat: {
           supportsStore: false,
@@ -77,4 +77,4 @@ COUNT="$(jq '.providers.litellm.models | length' "$TMP")"
 [ "$COUNT" -gt 0 ] || { echo "no live models" >&2; exit 1; }
 mv "$TMP" "$OUT"
 trap - EXIT
-echo "wrote $COUNT live litellm models matching /$KEEP_RE/ (of $LISTED listed) -> $OUT"
+echo "wrote $COUNT live daohp models matching /$KEEP_RE/ (of $LISTED listed) -> $OUT"

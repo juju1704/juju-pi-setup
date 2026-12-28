@@ -85,7 +85,7 @@ const SNAPSHOT = join(
   PACKAGE_VERSION,
 );
 
-const LOCATE = "let onEvent=evt=>{if(!settled2)switch(evt.type){";
+const LOCATE = "let onEvent=evt=>{\nif(!settled)switch(evt.type){";
 const FINISH_RUN = "finishRun=()=>{let sr=endStopReason;";
 const FINISH_RUN_REPLACE = "finishRun=()=>{if(__piSubBridge&&__piSubBridge.hasRunning()&&endStopReason!==\"error\"&&endStopReason!==\"failed\"&&!stopRequested)return;let sr=endStopReason;";
 const MARKER = "/*omb-pi-subagents-bridge*/";
@@ -94,7 +94,7 @@ if (!existsSync(BRIDGE_FILE)) {
   throw new Error("missing bridge source: " + BRIDGE_FILE);
 }
 const BRIDGE = readFileSync(BRIDGE_FILE, "utf8").trimEnd();
-const INSERT = BRIDGE + "\n" + MARKER + "\nlet onEvent=evt=>{!settled2&&__piSubBridge(evt);if(!settled2)switch(evt.type){";
+const INSERT = BRIDGE + "\n" + MARKER + "\nlet onEvent=evt=>{\n__piSubBridge(evt);if(!settled)switch(evt.type){";
 
 function listServerFiles(dir = SERVER, out = []) {
   let entries;

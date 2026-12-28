@@ -39,8 +39,10 @@
  *
  * Exit code: 0 = đang ở trạng thái mong muốn (đã vá, vừa vá xong, vừa revert xong)
  * · 1 = chưa vá (khi --check) hoặc bundle không nhận dạng được nên không tự sửa
- * · 2 = lỗi môi trường (không thấy bundle pi-lens, tham số sai).
+ * · 2 = lỗi môi trường (không thấy bundle pi-lens, tham số sai, bundle đang lỗi cú
+ * pháp sẵn, hoặc bản vá sinh ra mã không parse được — hai trường hợp sau không ghi gì).
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -157,8 +159,7 @@ function readVersion(pkgFile) {
 	}
 }
 
-function report(pkgPath, source) {
-	say(`=== ${pkgPath}`);
+function report(pkgPath, source) {	say(`=== ${pkgPath}`);
 	const version = readVersion(path.join(path.dirname(pkgPath), "..", "package.json"));
 	if (version) {
 		const drift = version === VALIDATED_VERSION ? "" : `  ⚠ khác version đã kiểm chứng (${VALIDATED_VERSION}) — chỉ chạy vì khớp đủ ${PATCHES.length} anchor`;
@@ -172,6 +173,38 @@ function report(pkgPath, source) {
 		say(`    ${row.patch.what} → ${row.patch.compact}${line ? `  (dòng ${line})` : ""}${counts}`);
 	}
 	return state;
+}
+
+function syntaxDetail(error) {
+	const raw = String(error?.stderr ?? error?.message ?? error ?? "syntax error");
+	return raw
+		.trim()
+		.split("\n")
+		.filter((line) => line && !line.includes("This is a feature of the Node.js"))
+		.slice(0, 5)
+		.join("\n");
+}
+
+/** Parse một bản nháp bundle trước khi nó có thể chạm vào dist/index.js. */
+function checkSyntaxText(text) {
+	let dir;
+	try {
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-lens-lsp-status-"));
+		const file = path.join(dir, "bundle.mjs");
+		fs.writeFileSync(file, text, "utf8");
+		execFileSync(process.execPath, ["--check", file], { stdio: "pipe" });
+		return { ok: true };
+	} catch (error) {
+		return { ok: false, error: syntaxDetail(error) };
+	} finally {
+		if (dir) {
+			try {
+				fs.rmSync(dir, { recursive: true, force: true });
+			} catch {
+				// dọn thư mục tạm là best-effort
+			}
+		}
+	}
 }
 
 /** Ghi atomic: file tạm cùng thư mục rồi rename — không để lại bundle cụt nếu bị ngắt. */
@@ -232,6 +265,18 @@ if (!fs.existsSync(pkgPath)) {
 }
 
 const source = fs.readFileSync(pkgPath, "utf8");
+
+// Bundle đang lỗi cú pháp là sự cố, không phải trạng thái để vá tiếp: pi không nạp
+// được extension, và một bản vá chen vào đó chỉ làm hỏng thêm. Không sửa gì.
+const syntaxNow = checkSyntaxText(source);
+if (!syntaxNow.ok) {
+	complain(`\n✗ bundle pi-lens đang lỗi cú pháp — không tự sửa:\n${syntaxNow.error}`);
+	complain(`  ${pkgPath}`);
+	complain("  Cài lại pi-lens (npm ghi đè dist/index.js):");
+	complain('    npm install --prefix "$HOME/.pi/agent/npm" pi-lens@<version>');
+	process.exit(2);
+}
+
 const state = report(pkgPath, source);
 
 if (state === "unknown") {
@@ -267,6 +312,14 @@ for (const row of anchors) {
 	const [from, to] = wantPatched ? [row.patch.from, row.patch.to] : [row.patch.to, row.patch.from];
 	next = next.replace(from, to);
 }
+
+// Kiểm cú pháp bản nháp TRƯỚC khi ghi: lỗi thì giữ nguyên file cũ.
+const syntaxNext = checkSyntaxText(next);
+if (!syntaxNext.ok) {
+	complain(`\n✗ bản vá sinh mã không parse được — KHÔNG ghi:\n${syntaxNext.error}`);
+	process.exit(2);
+}
+
 writeAtomic(pkgPath, next);
 
 const verify = bundleState(fs.readFileSync(pkgPath, "utf8")).state;

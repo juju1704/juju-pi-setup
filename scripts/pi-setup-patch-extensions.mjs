@@ -12,7 +12,8 @@
  *
  *   Error: This extension ctx is stale after session replacement or reload.
  *
- * Bốn bản vá đang có (ba bản vá stale-ctx, một bản vá phân giải module):
+ * Bảy bản vá đang có (ba bản vá stale-ctx, một bản vá phân giải module, một bản vá
+ * headless/RPC, hai bản vá bind Tailscale cho pi-session-inspector):
  *
  *   pi-footer  — `render()` gọi `collectStatuslineData(ctx, …)` → `ctx.getContextUsage()`.
  *                Vá: bọc trong try/catch, trả `[]` cho frame cũ (footer được áp lại
@@ -46,6 +47,23 @@
  *                được). Đây là bản vá duy nhất sửa `.json` chứ không sửa source `.ts`,
  *                nên nó tự kiểm tra bằng `JSON.parse` thay vì parser TypeScript.
  *
+ *   pi-session-recap — @tmustier/pi-session-recap 0.6.1: `showRecap()` lấy `const document =
+ *                tui.children[0]` sau `ctx.ui.setWidget(...)`. Trong RPC/headless
+ *                (`pi --mode rpc --session <file>`), `ctx.hasUI` vẫn truthy nhưng Pi không
+ *                gọi factory của setWidget nên `tui` là undefined → TypeError ngay khi
+ *                reopen session có entry `session-recap` (generateAndShow → showRecap),
+ *                giết pi trước khi trả lời get_state. Vá: optional chain `tui?.children[0]`,
+ *                thoát nhánh fullscreen khi `!tui`, và bỏ qua draft recap khi
+ *                `!process.stdout.isTTY` để không gọi model trong RPC.
+ *
+ *   pi-session-inspector — @twkrash/pi-session-inspector UI server bind cứng
+ *                `127.0.0.1`, kiểm Host/Origin = `127.0.0.1:<port>`, CSP chỉ cho
+ *                `ws://127.0.0.1:<port>` và chỉ nhận peer loopback. Vá hai file:
+ *                `ui/server.ts` (bind IPv4 `tailscale0` hoặc env
+ *                `PI_SESSION_INSPECTOR_HOST`, Host/Origin/CSP theo host đó) và
+ *                `ui/live-channel.ts` (peer chấp nhận loopback + dải Tailscale
+ *                100.64.0.0/10, upgrade host lấy theo origin).
+ *
  * Vì sao cần script này trong repo: bản vá nằm trong `node_modules` nên
  * `pi update <package>` / cài lại SẼ ghi đè. Chạy lại script sau mỗi lần update.
  *
@@ -56,7 +74,9 @@
  *
  * Exit code: 0 = tất cả đã vá (hoặc vừa vá xong) · 1 = còn bản chưa vá khi chạy
  * `--check` (hoặc ghi xong mà không thấy guard → tự khôi phục từ backup) ·
- * 2 = lỗi môi trường (không thấy package, code đã đổi cấu trúc nên anchor không khớp).
+ * 2 = lỗi môi trường (không thấy package, code đã đổi cấu trúc nên anchor không khớp,
+ * file đang lỗi cú pháp sẵn, hoặc bản vá sinh ra mã không parse được — cả hai
+ * trường hợp sau đều KHÔNG ghi gì).
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -154,6 +174,137 @@ const PERMISSION_MODE_REPLACEMENT = [
 ].join("\n");
 
 const GOAL_WIDGET_MARK = "const goalCwd = ctx.cwd;";
+
+const RECAP_SHOW_ANCHOR = [
+	"\t// Pi mounts the scrollable document as its first TUI child.",
+	"\tconst document = tui.children[0];",
+	"\tif (tui.mode !== \"fullscreen\" || !(document instanceof Container)) {",
+].join("\n");
+
+const RECAP_SHOW_REPLACEMENT = [
+	"\t// Headless hosts (RPC/non-TTY) still report hasUI, but Pi never invokes the setWidget",
+	"\t// factory, so `tui` stays undefined; fall back to the plain aboveEditor widget.",
+	"\tconst document = tui?.children[0];",
+	"\tif (!tui || tui.mode !== \"fullscreen\" || !(document instanceof Container)) {",
+].join("\n");
+
+const RECAP_DRAFT_ANCHOR = [
+	"\t\tif (!ctx.hasUI) return;",
+	"\t\tconst projection = ctx.sessionManager.buildSessionProjection();",
+].join("\n");
+
+const RECAP_DRAFT_REPLACEMENT = [
+	"\t\tif (!ctx.hasUI || !process.stdout.isTTY) return;",
+	"\t\tconst projection = ctx.sessionManager.buildSessionProjection();",
+].join("\n");
+
+const FALLBACK_NETWORK_STATUS_ANCHOR = [
+	"  if (/^\\s*(?:error:\\s*)?(?:connection error|request timed out|fetch failed|terminated)[.!]?\\s*$/i.test(message) ||",
+	"      /^\\s*(?:error:\\s*)?request timed out\\.\\s+\\S/i.test(message) ||",
+	"      /\\b(?:ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT)\\b/.test(message)) return observedStatus ?? 503;",
+].join("\n");
+
+const FALLBACK_NETWORK_STATUS_REPLACEMENT = [
+	"  if (/^\\s*(?:error:\\s*)?(?:connection error|request timed out|fetch failed|terminated)(?:[.:!].*)?\\s*$/i.test(message) ||",
+	"      /\\b(?:ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|UND_ERR_SOCKET)\\b/.test(message) ||",
+	"      /\\bother side closed\\b/i.test(message)) return observedStatus ?? 503;",
+].join("\n");
+
+const INSPECTOR_SERVER_ANCHORS = [
+	[
+		"os import",
+		'import { randomUUID } from "node:crypto";',
+		[
+			'import { randomUUID } from "node:crypto";',
+			'import { networkInterfaces } from "node:os";',
+		].join("\n"),
+	],
+	[
+		"csp signature",
+		"const serverCsp = (port: number): string =>",
+		"function inspectBindHost(): string {\n	const override = process.env.PI_SESSION_INSPECTOR_HOST;\n\tif (override) return override;\n\tconst entries = networkInterfaces().tailscale0 || [];\n\tconst ipv4 = entries.find((entry) => entry && (entry.family === \"IPv4\" || entry.family === 4));\n\treturn ipv4 ? ipv4.address : \"127.0.0.1\";\n}\n\nconst serverCsp = (port: number, host = \"127.0.0.1\"): string =>",
+	],
+	[
+		"csp websocket",
+		"`default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;",
+		"`default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws://${host}:${port}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;",
+	],
+	[
+		"running host field",
+		"type Running = {\n  server: Server;\n  port: number;\n  origin: string;",
+		"type Running = {\n  server: Server;\n  port: number;\n  host: string;\n  origin: string;",
+	],
+	[
+		"state host",
+		"    server: createServer({ requireHostHeader: false }),\n    port: 0,\n    origin: \"\",",
+		"    server: createServer({ requireHostHeader: false }),\n    port: 0,\n    host: inspectBindHost(),\n    origin: \"\",",
+	],
+	[
+		"expected host",
+		"  const expectedHost = `127.0.0.1:${state.port}`;",
+		"  const expectedHost = `${state.host}:${state.port}`;",
+	],
+	[
+		"sendAsset signature",
+		"  head: boolean,\n  port: number,\n): void {",
+		"  head: boolean,\n  port: number,\n  host: string,\n): void {",
+	],
+	[
+		"sendAsset csp call",
+		'    "content-security-policy": serverCsp(port),',
+		'    "content-security-policy": serverCsp(port, host),',
+	],
+	[
+		"sendAsset call",
+		"    sendAsset(res, asset, head, state.port);",
+		"    sendAsset(res, asset, head, state.port, state.host);",
+	],
+	[
+		"listen host",
+		'    state.server.listen(0, "127.0.0.1", () => {',
+		"    state.server.listen(0, state.host, () => {",
+	],
+	[
+		"origin host",
+		"  state.origin = `http://127.0.0.1:${state.port}`;",
+		"  state.origin = `http://${state.host}:${state.port}`;",
+	],
+];
+
+const INSPECTOR_LIVE_PEER_ANCHOR = [
+	"export function isLoopbackPeer(address: string | undefined): boolean {",
+	'  return address === "127.0.0.1" || address === "::ffff:127.0.0.1";',
+	"}",
+].join("\n");
+const INSPECTOR_LIVE_PEER_REPLACEMENT = [
+	"export function isLoopbackPeer(address: string | undefined): boolean {",
+	'  if (address === "127.0.0.1" || address === "::ffff:127.0.0.1") return true;',
+	'  const ipv4 = address?.startsWith("::ffff:") ? address.slice(7) : address;',
+	'  const octets = ipv4?.split(".") ?? [];',
+	'  if (octets.length !== 4) return false;',
+	"  const second = Number(octets[1]);",
+	'  return octets[0] === "100" && Number.isInteger(second) && second >= 64 && second <= 127;',
+	"}",
+].join("\n");
+
+const INSPECTOR_LIVE_HOST_ANCHOR = [
+	"function expectedUpgradeHost(origin: string): string | undefined {",
+	"  try {",
+	"    return `127.0.0.1:${new URL(origin).port}`;",
+	"  } catch {",
+	"    return undefined;",
+	"  }",
+	"}",
+].join("\n");
+const INSPECTOR_LIVE_HOST_REPLACEMENT = [
+	"function expectedUpgradeHost(origin: string): string | undefined {",
+	"  try {",
+	"    return new URL(origin).host;",
+	"  } catch {",
+	"    return undefined;",
+	"  }",
+	"}",
+].join("\n");
 
 const PATCHES = [
 	{
@@ -282,6 +433,104 @@ const PATCHES = [
 			JSON.parse(text);
 		},
 	},
+	{
+		id: "pi-session-recap",
+		package: "@tmustier/pi-session-recap",
+		file: path.join("@tmustier", "pi-session-recap", "index.ts"),
+		summary: "showRecap đọc tui.children[0] khi RPC/headless (tui undefined) → TypeError giết pi lúc reopen session có recap",
+		isPatched(source) {
+			return source.includes("const document = tui?.children[0];") && source.includes("if (!ctx.hasUI || !process.stdout.isTTY) return;");
+		},
+		apply(source) {
+			const showMatches = source.split(RECAP_SHOW_ANCHOR).length - 1;
+			if (showMatches !== 1) {
+				throw new Error(`pi-session-recap: khớp anchor showRecap ${showMatches} lần, cần đúng 1 — hàm đã đổi cấu trúc.`);
+			}
+			const draftMatches = source.split(RECAP_DRAFT_ANCHOR).length - 1;
+			if (draftMatches !== 1) {
+				throw new Error(`pi-session-recap: khớp anchor draft ${draftMatches} lần, cần đúng 1 — generateAndShow đã đổi cấu trúc.`);
+			}
+			return source.replace(RECAP_SHOW_ANCHOR, RECAP_SHOW_REPLACEMENT).replace(RECAP_DRAFT_ANCHOR, RECAP_DRAFT_REPLACEMENT);
+		},
+	},
+	{
+		id: "pi-model-fallback-network-status",
+		package: "pi-model-fallback",
+		file: path.join("pi-model-fallback", "lib", "error-status.ts"),
+		summary: '"Connection error.: ..." + UND_ERR_SOCKET không khớp regex neo cuối → không đổi sang provider fallback',
+		isPatched(source) {
+			return source.includes("UND_ERR_SOCKET");
+		},
+		apply(source) {
+			const matches = source.split(FALLBACK_NETWORK_STATUS_ANCHOR).length - 1;
+			if (matches !== 1) {
+				throw new Error(`pi-model-fallback: khớp anchor network status ${matches} lần, cần đúng 1 — error-status.ts đã đổi cấu trúc.`);
+			}
+			return source.replace(FALLBACK_NETWORK_STATUS_ANCHOR, FALLBACK_NETWORK_STATUS_REPLACEMENT);
+		},
+	},
+	{
+		id: "pi-session-inspector-ui-tailnet",
+		package: "@twkrash/pi-session-inspector",
+		file: path.join("@twkrash", "pi-session-inspector", "src", "ui", "server.ts"),
+		summary: "pi-session-inspector UI bind 127.0.0.1/Host 127.0.0.1 → không xem được qua Tailscale",
+		isPatched(source) {
+			return (
+				source.includes('import { networkInterfaces } from "node:os";') &&
+				source.includes("function inspectBindHost(): string {") &&
+				source.includes("host: string;") &&
+				source.includes("const expectedHost = `${state.host}:${state.port}`;") &&
+				source.includes("serverCsp(port, host)") &&
+				source.includes("state.server.listen(0, state.host, () => {") &&
+				source.includes("state.origin = `http://${state.host}:${state.port}`;")
+			);
+		},
+		apply(source) {
+			let patched = source;
+			for (const [label, anchor, replacement] of INSPECTOR_SERVER_ANCHORS) {
+				const matches = patched.split(anchor).length - 1;
+				if (matches !== 1) {
+					throw new Error(`pi-session-inspector ui: khớp ${label} ${matches} lần, cần đúng 1 — server.ts đã đổi cấu trúc.`);
+				}
+				patched = patched.replace(anchor, replacement);
+			}
+			return patched;
+		},
+	},
+	{
+		id: "pi-session-inspector-live-tailnet",
+		package: "@twkrash/pi-session-inspector",
+		file: path.join("@twkrash", "pi-session-inspector", "src", "ui", "live-channel.ts"),
+		summary: "pi-session-inspector từ chối peer/upgrade ngoài loopback → WebSocket live qua Tailscale không mở",
+		isPatched(source) {
+			return (
+				source.includes('address?.startsWith("::ffff:")') &&
+				source.includes("return new URL(origin).host;")
+			);
+		},
+		apply(source) {
+			let patched = source;
+			for (const [label, anchor, replacement] of [
+				["loopback peer", INSPECTOR_LIVE_PEER_ANCHOR, INSPECTOR_LIVE_PEER_REPLACEMENT],
+				["upgrade host", INSPECTOR_LIVE_HOST_ANCHOR, INSPECTOR_LIVE_HOST_REPLACEMENT],
+			]) {
+				const matches = patched.split(anchor).length - 1;
+				if (matches !== 1) {
+					throw new Error(`pi-session-inspector live: khớp ${label} ${matches} lần, cần đúng 1 — live-channel.ts đã đổi cấu trúc.`);
+				}
+				patched = patched.replace(anchor, replacement);
+			}
+			return patched;
+		},
+		// live-channel.ts có parameter property (`constructor(readonly x = ...)`) mà
+		// stripTypeScriptTypes mode `strip` của Node không parse được — chỉ kiểm
+		// cân bằng ngoặc thay vì parser TS.
+		validate(text) {
+			const open = (text.match(/\{/g) || []).length;
+			const close = (text.match(/\}/g) || []).length;
+			if (open !== close) throw new Error(`ngoặc lệch: { ${open} } ${close}`);
+		},
+	},
 ];
 
 const checkOnly = process.argv.includes("--check");
@@ -298,6 +547,10 @@ for (const arg of process.argv.slice(2)) {
 const results = [];
 let environmentError = false;
 
+// Patch nào sửa JSON thì tự khai `validate`; mặc định là parser TypeScript của Node.
+const defaultValidate = (text) => stripTypeScriptTypes(text, { mode: "strip" });
+const validateOf = (patch) => patch.validate ?? defaultValidate;
+
 for (const patch of PATCHES) {
 	const file = packageFile(patch.file);
 	if (!fs.existsSync(file)) {
@@ -308,6 +561,19 @@ for (const patch of PATCHES) {
 	}
 
 	const source = fs.readFileSync(file, "utf8");
+
+	// File hỏng cú pháp là sự cố, không phải trạng thái "đã vá": báo lỗi và exit khác 0.
+	try {
+		validateOf(patch)(source);
+	} catch (error) {
+		complain(`[${patch.id}] file đang lỗi cú pháp — không phải trạng thái "đã vá" (${error.message})`);
+		complain(`          ${file}`);
+		complain(`          → cài lại package, hoặc khôi phục từ ${file}.bak-pi-setup-patch rồi chạy lại.`);
+		results.push({ id: patch.id, status: "broken" });
+		environmentError = true;
+		continue;
+	}
+
 	if (patch.isPatched(source)) {
 		say(`[${patch.id}] đã vá trước đó — ${patch.summary}`);
 		results.push({ id: patch.id, status: "already" });
@@ -329,6 +595,18 @@ for (const patch of PATCHES) {
 		continue;
 	}
 
+	// Kiểm cú pháp bản nháp TRƯỚC khi chạm file thật: lỗi thì không ghi gì.
+	const validate = validateOf(patch);
+	try {
+		validate(patched);
+	} catch (error) {
+		complain(`[${patch.id}] bản vá sinh mã không parse được — KHÔNG ghi (${error.message})`);
+		complain(`          ${file}`);
+		results.push({ id: patch.id, status: "rejected" });
+		environmentError = true;
+		continue;
+	}
+
 	const backup = `${file}.bak-pi-setup-patch`;
 	if (!fs.existsSync(backup)) fs.copyFileSync(file, backup);
 
@@ -336,14 +614,12 @@ for (const patch of PATCHES) {
 	fs.writeFileSync(tmp, patched);
 	fs.renameSync(tmp, file);
 
-	// Tự kiểm tra: file phải parse được, phải mang guard, và guard phải thật sự có tác dụng.
-	// Mặc định là parser TypeScript của Node; patch nào sửa JSON thì tự khai `validate`.
-	const validate = patch.validate ?? ((text) => stripTypeScriptTypes(text, { mode: "strip" }));
+	// Tự kiểm tra sau khi ghi: file phải parse được và phải mang guard thật.
 	try {
 		validate(fs.readFileSync(file, "utf8"));
 	} catch (error) {
 		fs.copyFileSync(backup, file);
-		complain(`[${patch.id}] bản vá không parse được (${error.message}) → đã khôi phục file gốc từ backup.`);
+		complain(`[${patch.id}] ghi xong nhưng file không parse được (${error.message}) → đã khôi phục file gốc từ backup.`);
 		results.push({ id: patch.id, status: "reverted" });
 		continue;
 	}

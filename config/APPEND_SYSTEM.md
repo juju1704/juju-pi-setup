@@ -8,3 +8,128 @@
 
 - `bash` runs in an OS sandbox: writes inside the project cwd and `/tmp` persist; writes anywhere else can *appear* to succeed (exit 0) and are discarded. After writing outside those roots, verify with `ls`/`read`; if the file is not there, report it blocked instead of assuming success.
 - Reads outside the project are denied by policy. If a tool is blocked, stop that step and say so; never retry the same path through another tool.
+
+## Subagent delegation (soft)
+
+When a task splits into independent parts that can run in parallel — separate modules, independent lookups, research next to implementation, or a long side job — delegate each part with the `subagent` tool instead of doing everything serially in the main context.
+
+- Delegate: 2+ independent, self-contained branches, or a bounded scout / implementation / review job with its own file boundary.
+- Do it yourself: a single command, one file edit, a quick question, or anything whose answer depends on the full conversation and cannot be described standalone.
+- Prefer presets `scout` (read-only), `worker` (bounded edits), `reviewer` (read-only review), plus `Explore` / `code-reviewer`. Children run in their own context with limited tools and cannot delegate further (their presets omit the `subagent` tool).
+- Give each child a self-contained brief: goal, scope/files, constraints, done-when. Do not paste the whole conversation.
+- Collect their results, verify what matters, then report one consolidated answer. Never spawn a child to ask the person something only they can answer.
+- Do not spawn subagents for trivial work.
+- [al:tool-contract-bash-timeout-u-e44e2c] bash timeout is seconds (1-900), not ms; pass 60 for 60s, not 60000.
+- [al:tool-contract-validation-98a038] Match tool calls to their documented argument schema; fix invalid args before retrying.
+- [al:guard-ckignore-be91c3] Never put node_modules, build, target, coverage in bash; scope searches narrowly.
+- [al:false-probe-exit1-3fc7b6] End probe commands (grep, rg, test, diff) with || true when no match is ok.
+- [al:tool-contract-session-search-17b68b] session_search: read one message with thread_id+message_id; inspect a thread via query/scope=threads.
+- [al:tool-contract-ask-user-heade-7b630a] ask_user_question header must be at most 16 characters.
+- [al:inefficiency-retry-loop-brow-1f9e09] Never repeat a failing tool call 3 times; change approach or ask after two.
+
+## Codemode
+
+- When a task needs three or more tool calls, parallel calls, bulk file reads/searches, or filtering large tool output, use `codemode` (one script calling `tools.*`) instead of separate direct calls. Direct tools stay available for single, quick steps.
+- [al:tool-contract-agents-coordin-183330] agents_coordinate_bots bot_ids come from list_bots, never filenames/path UUIDs.
+- [al:tool-error-web-search-a84c68] When web search lacks a provider, fetch the URL or report the error; do not retry.
+- [al:tool-error-get-search-conten-d87636] Pass findText as an array of strings, not JSON, to get_search_content.
+- [al:guard-privacy-193dee] Do not read .env or sensitive files without explicit user approval; ask instead.
+- [al:tool-error-bash-5b74b8] Run focused bash commands; verify exit code and output.
+- [al:tool-error-memory-search-7293ac] If memory_search lacks qmd or dependencies, report setup need; do not retry.
+- [al:turn-fail-ff9d71] If a request times out, retry once narrower, then report; do not loop.
+- [al:tool-error-edit-d32f13] If an edit is partial or policy-blocked, verify file state; do not resubmit.
+- [al:tool-error-read-dbdc89] If a read is blocked or lacks an MCP manager, report it; do not work around.
+- [al:tool-error-write-3637f7] If a write is blocked by policy, report it; do not work around.
+- [al:guard-context-firewall-8b5abf] Keep tool outputs concise; summarize large files instead of dumping them.
+- [al:other-d0941e] Pass shell timeouts in seconds (1-900); do not inspect plugin internals.
+- [al:guard-secret-output-011ab8] Never print secrets, tokens, or credential files; redact them.
+- [al:tool-error-codemode-fb18f3] In codemode handle policy blocks/timeouts; never retry blocked actions without approval.
+- [al:tool-error-mcp-6ca79d] When MCP times out or is unavailable, check params, retry once later, else report.
+- [al:tool-error-glob-886416] Use glob only on existing paths; verify path before retrying.
+- [al:tool-error-eval-0752bf] In eval/browser scripts, check for null elements and use valid async syntax.
+- [al:tool-error-ask-bae11b] If an ask or input is cancelled, do not auto-retry; continue or ask later.
+- [al:tool-error-grep-dcf661] Check grep paths exist; avoid missing files and large tree scans.
+- [al:tool-error-task-391702] Keep tool arguments within token limits; split large calls.
+- [al:tool-error-todo-20695e] In todo tools keep one task in progress and finish dependencies first.
+- [al:tool-error-agents-retry-thre-2c53d4] Only retry owned threads after they settle; use room tools for rooms.
+- [al:tool-error-agents-coordinate-645a2c] coordinate_bots: IDs from list_bots/receipts/list_threads; paths must exist.
+- [al:tool-error-fetch-content-ac4d66] If fetch_content fails or needs JS, use web_fetch or report; do not retry blindly.
+- [al:tool-error-agents-extract-47ca0d] For extraction, pass files from your working folder; report missing setup.
+- [al:tool-error-agents-generate-i-87b928] If image generation fails on key or limits, report it or use a built-in tool.
+- [al:tool-error-agents-propose-pr-c8081c] Do not change more settings than allowed per turn; ask for a new message.
+- [al:tool-error-browser-agent-bro-0e6ea9] Verify selector before screenshotting; on abort re-snapshot and retry once.
+- [al:tool-error-agents-skill-mana-134275] Provide the required source for skill_manage and verify skill name before updating.
+- [al:tool-error-browser-agent-bro-b92f3b] In browser eval, wrap await in async functions; avoid top-level return.
+- [al:tool-error-browser-agent-bro-f1d211] Before browser scripts, confirm selectors exist; use refs, CSS, or text.
+- [al:tool-error-browser-agent-bro-a10093] Verify the click target exists and is visible; dismiss overlays first.
+- [al:tool-error-mcp-gitnexus-2a7fc0] If an MCP tool cannot resolve to a server, select the right MCP server first.
+- [al:tool-error-browser-agent-bro-83c3e4] If the browser is closed or busy, reopen and re-snapshot before using refs.
+- [al:tool-error-agents-session-se-3aa446] session_search needs a query or since span like 24h, 3d, today, or yesterday.
+- [al:tool-error-agents-propose-te-b4aa0c] Only change setup for bots in your team; stop its work before changing setup.
+- [al:tool-error-agents-propose-te-7231d5] Keep propose_team_memory detail within 600 chars; fix errors before retrying.
+- [al:tool-error-agents-check-back-c76f86] Use check_back only for the person's request with a valid time or phrase.
+- [al:tool-error-ask-user-9ee0af] If the user does not answer, do not guess; proceed or ask later.
+- [al:tool-error-browser-agent-bro-f74bee] Wait with realistic timeouts; verify text or selector exists before retrying.
+- [al:tool-error-agents-post-to-th-b9424e] Post to open thread IDs from list_threads; use post_to_room for rooms.
+- [al:tool-error-agents-close-thre-e8a167] Close only threads you opened or may close; wait for running threads.
+- [al:tool-error-memory-update-002bbb] Verify memory tool exists in the current toolset before calling it.
+- [al:tool-error-agents-trigger-f52d08] Get trigger IDs from trigger_info; update only triggers this bot owns.
+- [al:tool-error-agents-skills-lis-5a20b0] In rooms only the first responder or its mention may list or write skills.
+- [al:tool-error-agents-fill-login-ea6358] Use saved logins only on their site; otherwise open its login page and ask.
+- [al:tool-error-agents-assignment-48e6e8] Use assignment IDs from receipts or list_threads; never guess IDs.
+- [al:tool-error-agents-publish-pa-0f3536] Publishing pages is unavailable self-hosted; report it instead of retrying.
+- [al:tool-error-agents-start-thre-8e5e2b] Open separate threads only for the person's own request; else work here.
+- [al:tool-error-agents-mcp-server-6d943d] When updating MCP env, send all required saved values with fresh secret refs.
+- [al:tool-error-mcp-call-tool-59c17c] Match MCP parameter names and allowed transition IDs from the schema first.
+- [al:tool-error-browser-agent-bro-d11a2d] After filling a browser field, verify the page shows the value and selector.
+- [al:tool-error-browser-agent-bro-3ff94e] If a browser snapshot hangs, wait to settle; restart only if still busy.
+- [al:tool-error-browser-agent-bro-fa3258] If the browser is busy, wait and retry once; restart only if still stuck.
+- [al:tool-error-agents-memory-upd-97cd41] Keep a memory preference line within 300 characters.
+- [al:tool-error-model-fallback-co-263a6b] Use only configured model IDs for fallback; verify they are available.
+- [al:guard-destructive-36fa36] Avoid scanning node_modules or install trees; inspect only needed files.
+- [al:tool-error-bash-refine-2f6f7-f30e16] Before bash check paths/args and use seconds; on error read output and adjust.
+- [al:turn-fail-refine-e9d407-1210e6] When a turn fails, retry once smaller, then report and stop; do not loop.
+- [al:tool-error-edit-refine-7414c-a3664e] If an edit fails or is partial, verify state and adjust once; never resend it.
+- [al:tool-error-agents-coordinate-a75abd] Use bot/thread IDs only from list_bots or receipts; never guess IDs.
+- [al:tool-error-read-refine-121c7-09e38c] Before reading, confirm path exists and is allowed; if blocked, report it.
+- [al:tool-contract-validation-ref-c00113] Match every tool call to its documented schema; fix invalid fields first.
+- [al:tool-error-browser-agent-bro-fdfa9c] In browser scripts verify selectors and async; re-snapshot on error.
+- [al:tool-error-mcp-refine-8bc6e8-baa152] On MCP failure verify server and params; retry once if transient, then report.
+- [al:tool-error-browser-agent-bro-d0f309] Before browser_open check URL and browser state; reopen if closed.
+- [al:tool-error-todo-refine-74172-04ae6a] Keep one todo in progress, finish dependencies first, update status as done.
+- [al:tool-error-codemode-refine-c-1b0306] In codemode validate inputs; report blocks/timeouts, never retry blocked actions.
+- [al:tool-error-write-refine-cbd8-0eeefb] Before writing confirm the path is allowed and inside project; on block report.
+- [al:guard-ckignore-refine-b3112a-5be47e] Never access node_modules, build, target, coverage; scope searches narrowly.
+- [al:tool-error-bash-refine-f00b0-124d1e] Confirm referenced paths exist before commands; locate or report if missing.
+- [al:turn-fail-refine-84ef2d-8c8327] On connection reset or timeout, retry once with a narrower request, then report; do not loop.
+- [al:guard-ckignore-refine-40fd6c-558c26] Never access node_modules, build, target, or coverage directories; scope searches narrowly.
+- [al:tool-error-bash-refine-9f470-5a75bd] Before running cat, wc, or similar commands on specific paths, confirm each path exists; skip or report missing files instead of letting the command fail.
+- [al:tool-error-edit-refine-d9aa2-1ee110] Before editing, read the target section and match existing text exactly; on mismatch, re-read the file and adjust once.
+- [al:tool-error-write-refine-fec4-11546f] If the write hook times out or fails closed, retry once; if it still fails, report the blocker instead of working around it.
+- [al:turn-fail-refine-db8c86-6f02a8] On quota or rate-limit errors, do not retry; wait for reset or report the limit.
+- [al:tool-error-mcp-refine-434103-f0d4d9] Before MCP calls, validate parameter types and relationships against the tool schema; report invalid requests instead of retrying.
+- [al:guard-context-firewall-refin-535a03] When a page, path, or service is blocked by policy, stop and report; do not retry or attempt a workaround.
+- [al:tool-error-edit-refine-85db4-9aa20a] Read the target file before editing and match existing text exactly; on mismatch, re-read and adjust once.
+- [al:tool-error-read-refine-da122-acf0f0] Confirm a file or path exists before reading it; report missing paths instead of retrying.
+- [al:tool-error-codemode-refine-c-331160] In codemode, verify each tools.* name exists before calling; if missing, discover it or report instead of retrying.
+- [al:turn-fail-refine-00f460-442b7c] Do not retry aborted or cancelled requests; report the interruption and wait for the user.
+- [al:tool-error-edit-refine-11390-a8d6bb] Before editing, ensure the target text is unique and edits do not overlap; add context or split into disjoint edits.
+- [al:tool-error-mcp-gitlab-get-pi-3a5400] Call MCP tools from a codemode script when direct invocation is unavailable; follow the tool's usage hint.
+- [al:tool-error-bash-refine-dda2f-8d61be] Verify referenced directories and paths exist before running bash commands; if missing, locate them or report instead of running.
+- [al:tool-error-mcp-refine-04f70a-697733] Validate MCP parameter names and types against the tool schema before calling; fix invalid arguments instead of retrying.
+- [al:tool-error-browser-agent-bro-2a0aa1] In browser scripts, check available options and use supported selectors (ref, CSS, text) before running; re-snapshot on mismatch.
+- [al:guard-context-firewall-refin-045d1a] When navigation or a tool is blocked by policy or an unstarted service, stop and report; do not retry or work around.
+- [al:inefficiency-retry-loop-mcp-d22a6d] Do not repeatedly retry failing MCP calls; after two failures change approach or report the blocker.
+- [al:tool-error-browser-agent-bro-7636f5] If the browser is busy and the call was not performed, retry the browser call once it is free; do not reopen it.
+- [al:tool-error-agents-coordinate-52f148] Do not send acknowledgements or approvals to a completed assignment; finish with a decision and use rework only when needed.
+- [al:inefficiency-retry-loop-code-9df2c8] Do not repeatedly retry failing codemode scripts; fix inputs, change approach, or report after two failures.
+- [al:inefficiency-retry-loop-mcp--256bfb] Do not repeat failing MCP discovery calls; verify server selection or report after two attempts.
+- [al:tool-error-agents-attach-fil-3d7163] Before attaching, confirm the file exists in the workspace and its type is supported; otherwise report instead of retrying.
+- [al:tool-error-mcp-gitlab-list-m-f6c303] Use only tools available in the current toolset; if a named MCP tool is missing, discover it or report instead of retrying.
+- [al:inefficiency-retry-loop-brow-94137b] Do not repeat failing browser text reads; re-snapshot or check the selector once, then report if still failing.
+- [al:tool-error-agents-assignment-6b8990] Only check assignment status in the conversation that created it; report handed-off assignments as unreadable here.
+- [al:tool-error-edit-refine-2a75f-deedfa] Before editing, confirm the replacement text differs from current content; if identical, re-read and adjust once.
+- [al:tool-error-launch-browser-ddb6d6] If the browser executable is missing, report the required browser path or environment setup instead of retrying launch.
+- [al:tool-error-mcp-gitlab-list-p-41e25a] Use only available MCP tools; if a named tool is missing, discover available tools or report instead of retrying.
+- [al:tool-error-read-refine-c2d9f-552639] Before reading with an offset, check file length; if the offset is beyond the end, adjust or report.
+- [al:tool-error-todo-refine-c734d-eb0a69] When creating todo tasks, include required fields such as subject and validate the schema before adding.

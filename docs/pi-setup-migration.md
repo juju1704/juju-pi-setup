@@ -1,7 +1,7 @@
 # Migrate setup pi sang máy mới
 
 Snapshot của một Linux headless dev server (pi `1.6.1`, Node `24`). Mục tiêu: dựng lại
-**toàn bộ 30 extension + config** mà không copy cache, secret hay state theo máy.
+**toàn bộ 35 extension + config** mà không copy cache, secret hay state theo máy.
 
 ## Chạy nhanh
 
@@ -143,19 +143,27 @@ read/write theo `~/.pi/agent/extensions/sandbox.json` — bản trong repo là
 
 ## Decision router (pi-decision-router)
 
-Extension `pi-decision-router` (0.3.13) tự trả lời câu hỏi routine của agent bằng một child
+Extension `pi-decision-router` (0.3.16) tự trả lời câu hỏi routine của agent bằng một child
 `pi --print --no-tools --no-extensions` thay vì treo chờ người. Child không load extension
 nên **không có fallback model** — phải chọn đúng một cặp provider/model.
 
 - Env: `config/decision-router.sh`, được `~/.bashrc` source một dòng (thêm 2026-12-14).
   Mặc định `opencode-go/deepseek-v4.1-flash`; muốn đi qua gateway thì đổi sang
-  `litellm/opencode_go/deepseek-v4.1-flash` (dòng comment sẵn trong file).
-- Phạm vi ON toàn cục. `/decision-router-toggle` bật/tắt theo project (state ở
-  `~/.pi/agent/pi-decision-router/state.json`); tắt hẳn bằng `PI_DECISION_ROUTER_ENABLED=0`.
+  `daohp/opencode-go/deepseek-v4.1-flash` (dòng comment sẵn trong file).
+- **Terminal tương tác: OFF mặc định** (`export PI_DECISION_ROUTER_ENABLED=0` trong file trên).
+  Theo `docs/security.md` của package: `pi-decision-router` là extension cho unattended run;
+  khi ON nó shim `ctx.ui.select` để child agent tự trả lời, nên **chặn selector của
+  `/permission-mode` và các prompt xác nhận khác** (xem audit `ctx.ui.select`). Muốn bật
+  router cho một lệnh terminal: `PI_DECISION_ROUTER_ENABLED=1 pi`.
+- Unattended (systemd `openmausbot` không source `~/.bashrc`) vẫn ON mặc định của package.
+  Env explicit thắng persisted state theo project (`~/.pi/agent/pi-decision-router/state.json`).
+- Env chỉ được đọc lúc tiến trình `pi` khởi động: terminal/phiên đã mở trước khi sửa file vẫn ON.
+  Phải thoát hẳn `pi` rồi chạy lại (không `/clear` hay `/reload`), hoặc `/decision-router-toggle`
+  để OFF ngay trong phiên; kiểm shell mới bằng `bash -ic 'echo $PI_DECISION_ROUTER_ENABLED'` → `0`.
 - Audit JSONL: `~/.pi/agent/pi-decision-router/audit.jsonl`; xem bằng `/decision-router-log`.
 - Timeout 45s (`PI_DECISION_ROUTER_TIMEOUT_MS`); auto-compaction giữ ON.
-- Máy mới: source env trong `~/.bashrc`, kiểm `/decision-router-status`; thiếu credential của
-  provider đã chọn thì router không trả lời được và agent quay lại hỏi người.
+- Máy mới: source env trong `~/.bashrc`, kiểm `/decision-router-status` phải báo OFF ở terminal;
+  thiếu credential của provider đã chọn thì router không trả lời được và agent quay lại hỏi người.
 
 ## Sau restore — checklist
 
@@ -168,13 +176,22 @@ nên **không có fallback model** — phải chọn đúng một cặp provider
 6. Sau mỗi `pi update`: `node scripts/pi-setup-patch-extensions.mjs` (vá stale-ctx
    của pi-footer và auto-permission-system `/permission-mode`; goal-x 0.32.x+ đã
    fix upstream nên script tự nhận diện; riêng `node-notifier` phải vá lại mỗi lần
-   `pi update --extensions` vì `@pi-unipi/notify` kéo `node-notifier@^12` ESM-only) và
+   `pi update --extensions` vì `@pi-unipi/notify` kéo `node-notifier@^12` ESM-only),
+   `node scripts/pi-setup-patch-core.mjs --install` (bash probe exit 1 + guard NOTE
+   block non-error; chạy lại sau mỗi lần cập nhật release Pi) và
    `node scripts/pi-farm-pp-tmux-sync.mjs` (sinh lại bản copy `pp-tmux`, tool
    `todo` của pi-farm đã đổi thành `pp_todo` để không trùng `@99percentpeople/pi-todo`).
-7. Headless server: `pi-browser-use` + `pi-computer-use` **không** nằm trong manifest —
-   duyệt web dùng `pi-smart-fetch`/`pi-web-access`. Muốn browser tool thật: cài
-   `google-chrome-stable` rồi thêm lại `npm:pi-browser-use` vào `settings.json`.
-8. OpenCode Console: `npx @opencode/console setup pi` (login device flow rồi nó ghi lại
+   Timer `pi-setup-patch-extensions.timer` (mẫu ở `systemd/`) tự chạy `--check` mỗi 5 phút
+   và vá lại extension khi thiếu; `pi-pkg-update-guard` trong launcher `~/.pi/agent/bin/pi`
+   bảo vệ các lượt pi khỏi race với `pi update` (kiểm `--check`, nếu launcher bị ghi đè thì
+   `--install`).
+7. Sau khi cài lại AgentKit: `node scripts/pi-setup-patch-privacy-hook.mjs` (giữ grant
+   `APPROVED:` dùng lại 4h/phiên).
+8. Headless server: `pi-browser-use` **không** nằm trong manifest — duyệt web dùng
+   `pi-smart-fetch`/`pi-web-access`. `@injaneity/pi-computer-use` có trong manifest nhưng
+   cần desktop/GUI để dùng. Muốn browser tool thật: cài `google-chrome-stable` rồi thêm lại
+   `npm:pi-browser-use` vào `settings.json`.
+9. OpenCode Console: `npx @opencode/console setup pi` (login device flow rồi nó ghi lại
    entry extension theo `$HOME` mới + set `defaultProvider: opencode`). `config/settings.json`
    trong repo mang path tuyệt đối `/home/juju/...` → không dùng Console thì xoá dòng đó khỏi
    `extensions[]`. Kiểm tra: `npx @opencode/console status`.
@@ -182,12 +199,14 @@ nên **không có fallback model** — phải chọn đúng một cặp provider
    `~/.local/share/opencode-console/credential.json`), **không** nằm ở
    `~/.pi/agent/auth.json` → `pi auth check --provider opencode-go` trả `not_ready` là
    bình thường, đừng nhập API key tay. Token hết hạn thì chạy lại `setup pi`.
-9. `codemode` bật sẵn qua `"defaultTools": ["+codemode"]` trong `settings.json` — không
+10. `codemode` bật sẵn qua `"defaultTools": ["+codemode"]` trong `settings.json` — không
    cần cài gì thêm, và `models.classify()`/`generateImages()` dùng credential của
    provider đang login. omp không có codemode; tương đương bên đó là tool `eval`.
-10. Skill pack ngoài: `./scripts/install-reverse-skill.sh` (clone + symlink vào
+11. Skill pack ngoài: `./scripts/install-reverse-skill.sh` (clone + symlink vào
    `juju-agent-skills/skills` và `~/.claude/skills`, idempotent). Không cần sửa
    `settings.json`. Toolchain của pack **không** tự cài — xem [`skill-packs.md`](skill-packs.md).
+12. Cài timer auto-vá extension (mẫu `systemd/pi-setup-patch-extensions.{service,timer}`)
+   và kiểm launcher guard: `node scripts/pi-pkg-update-guard.mjs --check`.
 
 ## Troubleshooting
 
@@ -203,6 +222,7 @@ nên **không có fallback model** — phải chọn đúng một cặp provider
 | `Extension 'command:permission-mode' error: This extension ctx is stale…` sau `/reload` / khi selector còn mở | `auto-permission-system` chưa vá; `pickMode` resume sau `await` bằng ctx cũ | `node scripts/pi-setup-patch-extensions.mjs` (chạy ngoài sandbox pi), rồi restart pi |
 | `Failed to load extension … node-notifier/index.js … valid "main" entry` | `node-notifier` 12.x là ESM-only (không có `main`) → resolver kiểu cũ của pi/jiti không resolve được, `@pi-unipi/notify` chết | `node scripts/pi-setup-patch-extensions.mjs` (thêm `"main"` vào `package.json` của dependency); chạy lại sau mỗi `pi update --extensions` |
 | `Failed to load extension … Tool "todo" conflicts with …pi-todo/index.min.js` | pi-farm 0.86.12 đăng ký tool `todo` trùng `@99percentpeople/pi-todo`; pi coi trùng tên là fatal và bỏ load cả extension `pp-tmux` | `node scripts/pi-farm-pp-tmux-sync.mjs` (sinh bản copy `pp_todo`), đảm bảo settings có `{ "source": "npm:pi-farm", "extensions": [] }`, rồi `/reload`; chạy lại sau mỗi `pi update pi-farm` |
+| `pi process exited before replying` + `Failed to load extension … pi-farm-pp-tmux.js: Cannot find module '../npm/node_modules/pi-farm/src/panel.js'` | `pi update/install/remove` đang ghi đè `~/.pi/agent/npm`; turn MausBot spawn đúng lúc đó thấy `pi-farm/src/panel.js` tạm thiếu (hoặc extension static-import file đang bị thay) | `node scripts/pi-pkg-update-guard.mjs --install` (update giữ flock độc quyền + notify bot đang working; turn khác chờ), `node scripts/pi-farm-pp-tmux-sync.mjs` (nạp lười, thiếu pi-farm không giết pi) |
 | Icon statusline thành ◆/✦/`?` | terminal không dùng Nerd Font | cài Nerd Font **Mono** hoặc đổi `iconMode` |
 | `advisor.json` warning "unrecognized keys" | key sai chính tả bị nuốt lặng | `node scripts/pi-setup-verify-advisor.mjs --live` |
 | Warning PILENS_CFG_0003/0001 trong repo | file config trùng basename reserved của pi-lens | đừng đặt `pi-lens.json`/`pi-lsp.json`/`.pi-lens.json` trong config/ |

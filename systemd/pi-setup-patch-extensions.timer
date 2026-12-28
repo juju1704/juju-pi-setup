@@ -1,0 +1,11 @@
+[Unit]
+Description=Check every 5 minutes that pi extension patches are still in place
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=pi-setup-patch-extensions.service
+
+[Install]
+WantedBy=timers.target

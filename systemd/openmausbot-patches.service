@@ -1,0 +1,10 @@
+[Unit]
+Description=Re-apply OpenMausBot patches after package update
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/juju/juju-projects/repo/juju-pi-setup
+Environment=PATH=/home/juju/.nvm/versions/node/v24.22.0/bin:/home/juju/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/juju/juju-projects/repo/juju-pi-setup/scripts/openmausbot-patches-auto.sh
+Nice=10
+TimeoutStartSec=300

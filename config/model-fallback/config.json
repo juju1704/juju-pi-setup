@@ -4,10 +4,46 @@
   "autoRetry": true,
   "rules": [
     {
+      "name": "opencode-go-deepseek-v41-flash-fast-to-daohp",
+      "matchModels": [
+        {
+          "provider": "opencode-go",
+          "model": "deepseek-v4.1-flash-fast"
+        }
+      ],
       "fallback": {
-        "provider": "opencode-go",
-        "model": "deepseek-v4.1-flash"
+        "provider": "daohp",
+        "model": "opencode-go/deepseek-v4.1-flash"
       },
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    {
+      "name": "opencode-go-deepseek-v41-flash-to-daohp",
+      "matchModels": [
+        {
+          "provider": "opencode-go",
+          "model": "deepseek-v4.1-flash"
+        }
+      ],
+      "fallback": {
+        "provider": "daohp",
+        "model": "opencode-go/deepseek-v4.1-flash"
+      },
+      "statuses": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    {
       "name": "daohp-deepseek-v41-flash-to-opencode-go",
       "matchModels": [
         {
@@ -15,66 +51,10 @@
           "model": "opencode-go/deepseek-v4.1-flash"
         }
       ],
-      "statuses": [
-        429,
-        500,
-        502,
-        503,
-        504
-      ]
-    },
-    {
       "fallback": {
         "provider": "opencode-go",
-        "model": "deepseek-v4-pro"
+        "model": "deepseek-v4.1-flash-fast"
       },
-      "name": "daohp-deepseek-pro-to-opencode-go",
-      "matchModels": [
-        {
-          "provider": "daohp",
-          "model": "opencode-go/deepseek-v4-pro"
-        }
-      ],
-      "statuses": [
-        429,
-        500,
-        502,
-        503,
-        504
-      ]
-    },
-    {
-      "fallback": {
-        "provider": "qwen-token-plan-individual",
-        "model": "deepseek-v4.1-flash"
-      },
-      "name": "opencode-go-deepseek-v41-flash-to-qwen",
-      "matchModels": [
-        {
-          "provider": "opencode-go",
-          "model": "deepseek-v4.1-flash"
-        }
-      ],
-      "statuses": [
-        429,
-        500,
-        502,
-        503,
-        504
-      ]
-    },
-    {
-      "fallback": {
-        "provider": "qwen-token-plan-individual",
-        "model": "deepseek-v4-pro"
-      },
-      "name": "opencode-go-deepseek-pro-to-qwen",
-      "matchModels": [
-        {
-          "provider": "opencode-go",
-          "model": "deepseek-v4-pro"
-        }
-      ],
       "statuses": [
         429,
         500,

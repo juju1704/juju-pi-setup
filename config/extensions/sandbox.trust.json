@@ -1,7 +1,9 @@
 {
   "trusted": {
     "/home/juju/vietinfo-projects/business-docs/.pi/sandbox.json": "ba236853e45204645d4fdc1e53e7a8787de747c327d9f222e162f2a67cbf4b22",
-    "/home/juju/juju-projects/.pi/sandbox.json": "35364478eb7174f35a71769325cd6e8429a9839d2587f71cc9b8366c55acbbd1"
+    "/home/juju/juju-projects/.pi/sandbox.json": "35364478eb7174f35a71769325cd6e8429a9839d2587f71cc9b8366c55acbbd1",
+    "/home/juju/juju-projects/repo/juju-pi-setup/.pi/sandbox.json": "635131ec2eb521d8b19f77eeda97de6883140c85de188ff9ae17cf81ed8b3b80",
+    "/home/juju/juju-projects/repo/juju-mausbot-setup/.pi/sandbox.json": "b5aecdce0f5a5ff59c28593d7fa52c82abe9f88c725fbc3d036f16e9abef3678"
   },
   "declined": {}
 }

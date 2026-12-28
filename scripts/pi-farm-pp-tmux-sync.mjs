@@ -22,13 +22,15 @@
  * Script này copy `extensions/pp-tmux.js` từ package đang cài sang
  * `<agentDir>/extensions/pi-farm-pp-tmux.js` rồi:
  *
- *   1. đổi import tương đối `../src/*.js` → `../npm/node_modules/pi-farm/src/*.js`
- *      (specifier tương đối với chính file extension, KHÔNG hard-code $HOME);
+ *   1. đổi import tương đối `../src/*.js` thành nạp lười qua `__piFarmModule()`
+ *      (đường dẫn suy ra từ vị trí file extension, KHÔNG hard-code $HOME) — khi
+ *      `pi update` tạm xoá `pi-farm/src/*`, extension vẫn load được thay vì giết pi;
  *   2. thay `join(here,"..","package.json")` và cliPath `../bin/pp.js` bằng
  *      `PI_FARM_ROOT` suy ra từ vị trí file extension;
  *   3. đổi `name: "todo"` → `name: "pp_todo"`, label `Todo` → `PP Todo`;
- *   4. tự kiểm tra: import target tồn tại, không còn `../src`, còn `pp_todo`,
- *      `node --check` parse được — sai thì không ghi (exit 2), file cũ giữ nguyên.
+ *   4. tự kiểm tra: không còn static import tới `pi-farm/src`, helper nạp lười có
+ *      mặt, còn `pp_todo`, `node --check` parse được — sai thì không ghi (exit 2),
+ *      file cũ giữ nguyên.
  *
  * Bản copy import `src/*` sống từ package pi-farm, nên khi pi-farm đổi API
  * trong `src/` hoặc sửa `pp-tmux.js` (thêm tool, đổi anchor), chạy lại script.
@@ -98,6 +100,7 @@ const ANCHOR_VERSION_JOIN = 'join(here, "..", "package.json")';
 const ANCHOR_CLI_PATH = 'join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "pp.js")';
 /** Tool trùng tên với @99percentpeople/pi-todo. */
 const TOOL_ANCHOR = /name:\s*"todo",(\s*\n\s*)label:\s*"Todo"/;
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function farmVersion() {
 	try {
@@ -137,20 +140,56 @@ function transform(source, version) {
 	// 1) import tương đối ../src/*.js → specifier tương đối với extension dir.
 	out = out.replace(/(["'])\.\.\/src\/([^"']+)\1/g, (_, quote, rest) => `${quote}${FARM_SPECIFIER}/src/${rest}${quote}`);
 
+	// 1b) đổi các static import từ pi-farm/src sang nạp lười: nếu package đang bị
+	// `pi update` thay dở (thiếu file) thì extension vẫn load, chỉ tool báo lỗi khi dùng.
+	const farmImportPattern = new RegExp(
+		`import\\s*\\{([^{}]*?)\\}\\s*from\\s*(["'])${escapeRegExp(FARM_SPECIFIER)}/src/([^"'/]+?)\\.js\\2\\s*;`,
+		"g",
+	);
+	out = out.replace(farmImportPattern, (_match, names, _quote, moduleName) => {
+		return `const {${names}} = __piFarmModule(${JSON.stringify(`${moduleName}.js`)});`;
+	});
+	out = out.replace(
+		'import { promisify } from "node:util";',
+		'import { promisify } from "node:util";\nimport { createRequire } from "node:module";',
+	);
+
 	// 2) PI_FARM_ROOT suy ra từ vị trí file extension: <agentDir>/extensions/ + FARM_SPECIFIER.
 	const rootExpr = FARM_ROOT_SEGMENTS.length
 		? `join(dirname(fileURLToPath(import.meta.url)), ${FARM_ROOT_SEGMENTS.map((segment) => JSON.stringify(segment)).join(", ")})`
 		: "dirname(fileURLToPath(import.meta.url))";
+	const helperRoot = rootExpr;
 	out = out.replace(
 		ANCHOR_EXEC,
 		`// Package pi-farm nằm ngoài file này, đường dẫn suy ra từ chính vị trí extension.\n` +
 			`const PI_FARM_ROOT = ${rootExpr};\n\n` +
+			`// pi-farm/src/* là dependency ngoài: nạp lười để thiếu package tạm thời khi pi update không giết pi.\n` +
+			`function __piFarmModule(name) {\n` +
+			`  const requireFarm = createRequire(import.meta.url);\n` +
+			`  const root = ${helperRoot};\n` +
+			`  try {\n` +
+			`    return requireFarm(join(root, "src", name));\n` +
+			`  } catch (error) {\n` +
+			`    const why = error && error.code ? error.code : (error && error.message) || String(error);\n` +
+			`    const message = \`pi-farm is unavailable (\${why}): \${name}\`;\n` +
+			`    const fail = new Proxy(() => { throw new Error(message); }, {\n` +
+			`      apply() { throw new Error(message); },\n` +
+			`      get: (_target, key) => {\n` +
+			`        if (key === Symbol.toPrimitive || key === "toString" || key === "valueOf") return () => { throw new Error(message); };\n` +
+			`        return fail;\n` +
+			`      },\n` +
+			`    });\n` +
+			`    return new Proxy({}, { get: (_target, key) => (key === "__esModule" ? true : fail) });\n` +
+			`  }\n` +
+			`}\n\n` +
 			ANCHOR_EXEC,
 	);
 
 	// 3) package version + path tới `pp` CLI đọc theo PI_FARM_ROOT, không theo ../ của file.
 	out = out.replace(ANCHOR_VERSION_JOIN, 'join(PI_FARM_ROOT, "package.json")');
 	out = out.replace(ANCHOR_CLI_PATH, 'join(PI_FARM_ROOT, "bin", "pp.js")');
+	// `here` chỉ phục vụ ANCHOR_VERSION_JOIN; bỏ sau rewrite để không còn biến chết.
+	out = out.replace(/^[ \t]*const here = dirname\(fileURLToPath\(import\.meta\.url\)\);\n/gm, "");
 
 	// 4) đổi tên tool trùng với pi-todo.
 	out = out.replace(TOOL_ANCHOR, 'name: "pp_todo",$1label: "PP Todo"');
@@ -165,13 +204,14 @@ function validate(text) {
 	if (/\bname:\s*"todo"/.test(text)) throw new Error('còn tool tên "todo" (chưa rename)');
 	if (!/\bname:\s*"pp_todo"/.test(text)) throw new Error('không thấy tool "pp_todo"');
 
-	const referenced = [...text.matchAll(/(["'])(\.\.?\/[^"']+)\1/g)].map((m) => m[2]);
-	const resolvedSpecs = referenced.map((spec) => ({ spec, resolved: path.resolve(EXTENSIONS_DIR, spec) }));
-	if (!resolvedSpecs.some(({ resolved }) => resolved.startsWith(`${FARM_DIR}${path.sep}`))) {
-		throw new Error("không thấy import nào trỏ vào package pi-farm");
+	const staticFarmImport = new RegExp(`from\\s*["']${escapeRegExp(FARM_SPECIFIER)}/src/`);
+	if (staticFarmImport.test(text)) {
+		throw new Error("còn static import tới pi-farm/src — thiếu package tạm thời sẽ giết pi");
 	}
-	for (const { spec, resolved } of resolvedSpecs) {
-		if (!fs.existsSync(resolved)) throw new Error(`import target không tồn tại: ${spec} (${resolved})`);
+	if (!text.includes("function __piFarmModule(")) throw new Error("thiếu helper nạp lười __piFarmModule");
+	const lazyModules = [...text.matchAll(/__piFarmModule\(("[^"]+")\)/g)].map((m) => JSON.parse(m[1]));
+	for (const expected of ["panel.js", "todo.js", "ppui.js"]) {
+		if (!lazyModules.includes(expected)) throw new Error(`không thấy nạp lười pi-farm/src/${expected}`);
 	}
 
 	const tmp = path.join(os.tmpdir(), `pp-tmux-sync-${process.pid}.mjs`);
@@ -259,7 +299,7 @@ fs.renameSync(tmpTarget, TARGET_FILE);
 
 say(`${current === undefined ? "+" : "~"} ${TARGET_FILE}`);
 say(`  nguồn : pi-farm@${version} extensions/pp-tmux.js`);
-say(`  đổi   : tool "todo" → "pp_todo"; import ../src/* → ${FARM_SPECIFIER}/src/*`);
+say(`  đổi   : tool "todo" → "pp_todo"; import ../src/* → nạp lười ${FARM_SPECIFIER}/src/*`);
 say("");
 say("→ khởi động lại pi (hoặc /reload) để load bản mới. Chạy lại script sau MỖI lần `pi update pi-farm`.");
 process.exit(0);

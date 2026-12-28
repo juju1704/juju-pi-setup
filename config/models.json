@@ -1,12 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
-    "opencode-go": {
-      "name": "opencode-go",
-      "baseUrl": "https://opencode.ai/zen/go/v1",
-      "api": "openai-completions",
-      "models": []
-    },
     "daohp": {
       "name": "daohp",
       "baseUrl": "https://omni.daohp.com/v1",
