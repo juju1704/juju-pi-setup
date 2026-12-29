@@ -376,8 +376,9 @@ Rồi trỏ terminal về font đó. Bỏ qua nếu đổi `iconMode` sang `emoj
 ```
 
 Config ở `~/.pi/agent/model-fallback/config.json`. Snapshot này dùng 3 rule: mặc định
-executor là `opencode-go/deepseek-v4.1-flash-fast`; khi lỗi 429/5xx thì bản fast và bản
-thường đều rơi về `daohp/opencode-go/deepseek-v4.1-flash`, còn daohp quay lại bản fast.
+executor là `opencode-go/deepseek-v4.1-flash` (28/12/2026, đổi từ bản fast vì quota đắt;
+bản fast vẫn giữ trong `enabledModels` để gọi khi cần); khi lỗi 429/5xx thì bản flash rơi
+về `daohp/opencode-go/deepseek-v4.1-flash`, còn daohp quay lại `opencode-go/deepseek-v4.1-flash`.
 `opencode-go/deepseek-v4-pro` bị tắt model access trong workspace Go Plus và
 `opencode/deepseek-v4.1-flash-ultra-fast` cần balance OpenCode API (không thuộc Go Plus) nên
 đã gỡ khỏi `enabledModels` và `models.json` ngày 28/12/2026.
@@ -695,17 +696,22 @@ của pack, chạy riêng khi bạn muốn.
 
 ## OpenMausBot patches (OpenMausBot→pi)
 
-3 patch vá bundle `dist-server/` của gói npm `openmausbot` sau mỗi lần nâng MausBot;
-chủ sở hữu là **Pi Keeper**. Pipeline `juju-devops/tools/upgrade/upgrade-mausbot.sh`
-tự gọi chúng (check → install → restart → verify; rollback cũng áp lại cả ba).
+Các patch vá bundle `dist-server/` của gói npm `openmausbot` sau mỗi lần nâng MausBot;
+chủ sở hữu là **Pi Keeper**. Pipeline `scripts/openmausbot-patches-auto.sh`
+tự gọi chúng (check → install → restart → verify cả 3 engine `pi`/`claude`/`omp`).
+`patch-openmausbot-pi-bot-profile.mjs` + `pi-bot-profile.mjs` tách profile extension
+tối giản cho lượt bot RPC (~2,3s thay vì ~10,5s), giữ nguyên 34 package cho pi gõ tay.
 
 ```bash
-node scripts/patch-openmausbot-pi-skills.mjs --check      # map skill pi vào Bot Settings → Skills
-node scripts/patch-openmausbot-pi-config.mjs --check      # lượt pi chạy thẳng ~/.pi/agent
-node scripts/patch-openmausbot-pi-subagents.mjs --check   # subagent pi hiện trong chat
+node scripts/patch-openmausbot-pi-skills.mjs --check        # map skill pi/omp vào Bot Settings → Skills
+node scripts/patch-openmausbot-pi-config.mjs --check        # lượt pi chạy thẳng ~/.pi/agent
+node scripts/patch-openmausbot-pi-subagents.mjs --check     # subagent pi hiện trong chat
+node scripts/patch-openmausbot-pi-bot-profile.mjs --check   # profile bot tối giản
+node scripts/pi-bot-profile.mjs --check                     # trạng thái bật/tắt profile
 ```
 
-Chi tiết: [`docs/openmausbot-pi-skills.md`](./docs/openmausbot-pi-skills.md),
+Chi tiết: [`docs/openmausbot-3-engines-parity.md`](./docs/openmausbot-3-engines-parity.md),
+[`docs/openmausbot-pi-skills.md`](./docs/openmausbot-pi-skills.md),
 [`docs/openmausbot-pi-full-config.md`](./docs/openmausbot-pi-full-config.md),
 [`docs/openmausbot-pi-subagents.md`](./docs/openmausbot-pi-subagents.md).
 

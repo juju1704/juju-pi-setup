@@ -53,7 +53,7 @@
       ],
       "fallback": {
         "provider": "opencode-go",
-        "model": "deepseek-v4.1-flash-fast"
+        "model": "deepseek-v4.1-flash"
       },
       "statuses": [
         429,

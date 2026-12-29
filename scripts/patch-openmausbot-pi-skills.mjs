@@ -158,6 +158,20 @@ const EDITS = [
       'return engine.driverKind==="antigravityAgent"?[join15(home,".agents","skills")]',
   },
 
+  // --- 1a. ompAgent reads the same skill source as pi ------------------------
+  // omp's own ~/.omp/agent/skills is a symlink to the pi skill farm, so the two
+  // engines resolve the exact same set (skills + agents + custom + npm packages).
+  {
+    id: "nativeSkillFolders: omp",
+    locate: "function codexSkillRoots(home,codexHome2){",
+    marker: 'driverKind==="ompAgent"){let ompPiDir=',
+    find: 'return piSkillRoots(piDir,home)}return engine.driverKind==="antigravityAgent"',
+    replace:
+      'return piSkillRoots(piDir,home)}' +
+      'if(engine.driverKind==="ompAgent"){let ompPiDir=piPersonAgentDir(absolute(env.PI_CODING_AGENT_DIR),home);return piSkillRoots(ompPiDir,home)}' +
+      'return engine.driverKind==="antigravityAgent"',
+  },
+
   // --- 1b. the skill folders pi itself is configured to read -----------------
   // pi's settings.json "skills" array holds extra skill folders (juju-agent-skills,
   // argos/skills, juju-daily/skills, juju-chef/skills ...). pi loads them, so MausBot
@@ -209,16 +223,30 @@ const EDITS = [
   {
     id: "imported skill link dirs",
     locate: "function codexSkillRoots(home,codexHome2){",
-    marker: '".grok/skills",".pi/skills"]',
+    marker: '".grok/skills",".pi/skills"',
     find: 'var NATIVE_SKILL_DIRS=[".claude/skills",".agents/skills",".grok/skills"];',
     replace: 'var NATIVE_SKILL_DIRS=[".claude/skills",".agents/skills",".grok/skills",".pi/skills"];',
   },
   {
+    id: "imported skill link dirs: omp",
+    locate: "function codexSkillRoots(home,codexHome2){",
+    marker: '".grok/skills",".pi/skills",".omp/skills"]',
+    find: '[".claude/skills",".agents/skills",".grok/skills",".pi/skills"]',
+    replace: '[".claude/skills",".agents/skills",".grok/skills",".pi/skills",".omp/skills"]',
+  },
+  {
     id: "owned skill link dirs",
     locate: "function removeNativeLinksForUnsafeSkillsRoot",
-    marker: '".grok/skills",".pi/skills"]',
+    marker: '".grok/skills",".pi/skills"',
     find: 'var NATIVE_SKILL_DIRS=[".claude/skills",".agents/skills",".grok/skills"];',
     replace: 'var NATIVE_SKILL_DIRS=[".claude/skills",".agents/skills",".grok/skills",".pi/skills"];',
+  },
+  {
+    id: "owned skill link dirs: omp",
+    locate: "function removeNativeLinksForUnsafeSkillsRoot",
+    marker: '".grok/skills",".pi/skills",".omp/skills"]',
+    find: '[".claude/skills",".agents/skills",".grok/skills",".pi/skills"]',
+    replace: '[".claude/skills",".agents/skills",".grok/skills",".pi/skills",".omp/skills"]',
   },
 
   // --- 4. project-level skills ----------------------------------------------
@@ -230,18 +258,39 @@ const EDITS = [
     replace: 'var ENGINE_PROJECT_DIRS={claudeAgent:".claude/skills",codex:".agents/skills",piAgent:".pi/skills"};',
   },
   {
+    id: "project skill dir for omp",
+    locate: "var ENGINE_PROJECT_DIRS=",
+    marker: 'ompAgent:".omp/skills"};',
+    find: 'piAgent:".pi/skills"};',
+    replace: 'piAgent:".pi/skills",ompAgent:".omp/skills"};',
+  },
+  {
     id: "shared project skill dirs",
     locate: "var ENGINE_PROJECT_DIRS=",
-    marker: '".claude/skills",".pi/skills"]',
+    marker: 'var PROJECT_SKILL_DIRS=[".agents/skills","agents/skills",".claude/skills",".pi/skills"',
     find: 'var PROJECT_SKILL_DIRS=[".agents/skills","agents/skills",".claude/skills"];',
     replace: 'var PROJECT_SKILL_DIRS=[".agents/skills","agents/skills",".claude/skills",".pi/skills"];',
   },
   {
+    id: "shared project skill dirs: omp",
+    locate: "var ENGINE_PROJECT_DIRS=",
+    marker: '"agents/skills",".claude/skills",".pi/skills",".omp/skills"]',
+    find: 'var PROJECT_SKILL_DIRS=[".agents/skills","agents/skills",".claude/skills",".pi/skills"];',
+    replace: 'var PROJECT_SKILL_DIRS=[".agents/skills","agents/skills",".claude/skills",".pi/skills",".omp/skills"];',
+  },
+  {
     id: "project skill guidance text",
     locate: "var ENGINE_PROJECT_DIRS=",
-    marker: ".claude/skills and .pi/skills folders",
+    marker: ".agents/skills, .claude/skills",
     find: PROJECT_SKILL_GUIDANCE_BEFORE,
     replace: escapeTemplateLiteral(PROJECT_SKILL_GUIDANCE),
+  },
+  {
+    id: "project skill guidance text: omp",
+    locate: "var ENGINE_PROJECT_DIRS=",
+    marker: ".omp/skills folders",
+    find: "agents/skills, .agents/skills, .claude/skills and .pi/skills folders.",
+    replace: escapeTemplateLiteral("agents/skills, .agents/skills, .claude/skills, .pi/skills and .omp/skills folders."),
   },
 ];
 

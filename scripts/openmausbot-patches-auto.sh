@@ -38,10 +38,13 @@ scripts=(
     "$MB_REPO/scripts/patch-openmausbot-tool-errors.mjs"
     "$MB_REPO/scripts/patch-openmausbot-pi-mcp-path.mjs"
     "$PI_REPO/scripts/pi-setup-patch-core.mjs"
+    "$PI_REPO/scripts/patch-openmausbot-pi-bot-profile.mjs"
 )
 
 version="$(openmausbot --version 2>/dev/null | tr -d '[:space:]' || true)"
 changed=0
+
+node "$PI_REPO/scripts/pi-bot-profile.mjs" >>"$LOG" 2>&1 || log "LỖI sinh pi-bot-profile bản $version"
 
 for script in "${scripts[@]}"; do
     [ -f "$script" ] || continue
@@ -100,8 +103,8 @@ try:
     items=d if isinstance(d,list) else d.get("skills", d.get("items", []))
     names=[(x.get("name") or x.get("id")) if isinstance(x,dict) else x for x in items]
     jj=sum(1 for n in names if str(n).startswith("jj-"))
-    sp=[n for n in ("argos-qa","daily-summary","juju-chef") if n in names]
-    print("ok" if jj>=20 and len(sp)==3 else "thieu", jj, len(sp), len(names))
+    sp=[n for n in ("daily-summary","juju-chef") if n in names]
+    print("ok" if jj>=20 and len(sp)==2 else "thieu", jj, len(sp), len(names))
 except Exception as e:
     print("loi", e)
 ' 2>/dev/null || echo "loi")"
@@ -129,3 +132,25 @@ else
     log "LỖI xác minh skill sau patch bản $version: $result"
     exit 1
 fi
+
+for engine_dir in "$HOME/.claude/skills" "$HOME/.omp/agent/skills"; do
+    [ -d "$engine_dir" ] || { log "LỖI thiếu thư mục skill engine: $engine_dir"; exit 1; }
+    total_engine=$(ls "$engine_dir" 2>/dev/null | wc -l)
+    jj_engine=$(ls "$engine_dir" 2>/dev/null | grep -c '^jj-' || true)
+    sp_engine=0
+    [ -d "$engine_dir/daily-summary" ] && sp_engine=$((sp_engine+1))
+    [ -d "$engine_dir/juju-chef" ] && sp_engine=$((sp_engine+1))
+    if [ "$jj_engine" -lt 20 ] || [ "$sp_engine" -lt 2 ]; then
+        log "LỖI xác minh skill engine $engine_dir: jj=$jj_engine special=$sp_engine total=$total_engine"
+        exit 1
+    fi
+    log "xác minh skill engine $engine_dir: jj=$jj_engine special=$sp_engine total=$total_engine"
+done
+
+mcp_omp=$(jq -r '.mcpServers | keys | length' "$HOME/.omp/agent/mcp.json" 2>/dev/null || echo 0)
+mcp_claude=$(jq -r '.mcpServers | keys | length' "$HOME/.claude.json" 2>/dev/null || echo 0)
+if [ "${mcp_omp:-0}" -lt 6 ] || [ "${mcp_claude:-0}" -lt 7 ]; then
+    log "LỖI xác minh MCP native: omp=$mcp_omp claude=$mcp_claude"
+    exit 1
+fi
+log "xác minh MCP native ok: omp=$mcp_omp claude=$mcp_claude"

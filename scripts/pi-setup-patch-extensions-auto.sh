@@ -15,9 +15,12 @@ newest_node="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | ta
 [ -n "$newest_node" ] && PATH="$newest_node:$PATH"
 export PATH
 
-if out="$(node "$HERE/pi-setup-patch-extensions.mjs" --check 2>&1)"; then
-	exit 0
+if ! out="$(node "$HERE/pi-setup-patch-extensions.mjs" --check 2>&1)"; then
+	printf '%s [auto guard] patch missing, re-applying:\n%s\n' "$(date -Is)" "$out"
+	node "$HERE/pi-setup-patch-extensions.mjs"
 fi
 
-printf '%s [auto guard] patch missing, re-applying:\n%s\n' "$(date -Is)" "$out"
-node "$HERE/pi-setup-patch-extensions.mjs"
+if ! skills_out="$(bash "$HERE/claude-skills-link.sh" --check 2>&1)"; then
+	printf '%s [auto guard] claude skills farm drift, relinking:\n%s\n' "$(date -Is)" "$skills_out"
+	bash "$HERE/claude-skills-link.sh"
+fi
