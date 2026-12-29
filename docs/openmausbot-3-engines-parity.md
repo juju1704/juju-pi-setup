@@ -30,6 +30,9 @@ cho pi và để 7 backend chia đều giữa native claude/omp và app-level.
   - profile bot (20 package / 25 file): `2315, 2255, 2282, 2833, 2268` ms, median **2282 ms** (~4,6×)
   - rollback `--off`: `10478, 10483` ms
 - `~/.pi/agent/settings.json` vẫn giữ 34 package cho phiên pi gõ tay.
+- Pilot trên bot thật (profile đang bật): gọi MCP `gitnexus.list_repos` thành công (36 repo),
+  tool `subagent`/`subagent_workflow` có sẵn, cấu hình `codemode.mode:"on"` +
+  `defaultTools:["+codemode"]` vẫn nguyên; không lỗi extension sau restart.
 
 ## Pipeline tự động
 
