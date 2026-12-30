@@ -87,20 +87,26 @@ cd ~/.pi/agent && node -e "require('child_process').spawnSync(process.execPath,[
 # kỳ vọng: gitnexus: ok, N tools
 ```
 
-## MCP: server toàn cục từ juju-devops
+## MCP: server toàn cục từ juju-workspace-setup
 
 Các server MCP toàn cục (`gitlab`, `redmine`, `atlassian`, `semble`, `anymd`, `dbhub`
 theo project) **không** nằm trong repo này — nguồn khai báo duy nhất là
-`repo/juju-devops/mcp/servers.yaml`, giá trị bí mật nằm trong `ak secrets` (backend
-file). Chuỗi release:
+`repo/juju-workspace-setup/mcp/servers.yaml`, giá trị bí mật nằm trong `ak secrets` (backend
+file). Chuỗi release (mọi script ở `$JUJU_WORKSPACE_SETUP`, mặc định
+`~/juju-projects/repo/juju-workspace-setup`):
 
 ```text
 ak secrets (vault)
-  → tools/make-mcp-bundle.sh   → ~/.config/juju-devops/mcp.akv   (passphrase 1 lần)
-  → tools/dump-mcp-env.sh      → ~/.config/juju-devops/mcp.env   (dotenv 'value', 600)
-  → tools/render-mcp.sh        → ~/.config/mcp/mcp.json          (env dạng !command source mcp.env)
-                               → ~/.config/glab-cli/config.yml   (token literal, phải sạch nháy)
+  → $JUJU_WORKSPACE_SETUP/tools/make-mcp-bundle.sh   → ~/.config/juju-devops/mcp.akv   (passphrase 1 lần)
+  → $JUJU_WORKSPACE_SETUP/tools/dump-mcp-env.sh      → ~/.config/juju-devops/mcp.env   (dotenv 'value', 600)
+  → $JUJU_WORKSPACE_SETUP/tools/render-mcp.sh        → ~/.config/mcp/mcp.json          (env dạng !command source mcp.env)
+                                                     → ~/.config/glab-cli/config.yml   (token literal, phải sạch nháy)
 ```
+
+Override compat `JUJU_DEV_MCP_REGISTRY` được giữ nhưng phải qua trust boundary
+(chủ sở hữu, không world/group-writable, không `/tmp`, allowlist gốc); secret runtime
+`~/.config/juju-devops/*` giữ nguyên. Sign-off Redmine TLS: item 39 / event `e263`
+(`REDMINE_DANGEROUSLY_ACCEPT_INVALID_CERTS: "1"` giữ nguyên).
 
 - `~/.pi/agent/mcp.json` phải **rỗng** (`{"mcpServers": {}}`) — adapter đọc song song
   file đó với `~/.config/mcp/mcp.json`; entry trùng tên sẽ merge và drift.

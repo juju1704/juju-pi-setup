@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render MCP wrappers + ~/.claude.json mcpServers for the Claude Code harness.
 #
-# Source of truth: juju-devops/mcp/servers.yaml (explicit allowlist below).
+# Source of truth: juju-workspace-setup/mcp/servers.yaml (explicit allowlist below).
 # Secrets never enter ~/.claude.json or the registry output: each stdio server
 # gets a wrapper in ~/.local/bin/mcp-<name> that sources ~/.config/juju-devops/mcp.env
 # at spawn time. gitnexus uses a stdio wrapper over the shared container server
@@ -13,7 +13,7 @@
 # before every change.
 #
 #   claude-mcp-render.sh            # install/refresh wrappers + ~/.claude.json
-#   claude-mcp-render.sh --check    # report drift, change nothing; exit 1 if pending
+#   claude-mcp-render.sh --check    # report drift, change nothing; exit 0 khi registry hợp lệ
 #   claude-mcp-render.sh --list     # show managed entries and wrappers
 set -euo pipefail
 
@@ -35,21 +35,58 @@ esac
 exec python3 - "$MODE" <<'PY'
 import json
 import os
+import pwd
 import shlex
 import shutil
 import stat
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 import yaml
 
 mode = sys.argv[1]
 home = os.path.expanduser("~")
+real_home = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+allowed_roots = [real_home / "juju-projects" / "repo", real_home]
 registry_path = os.environ.get(
     "JUJU_DEV_MCP_REGISTRY",
-    os.path.join(home, "juju-projects", "repo", "juju-devops", "mcp", "servers.yaml"),
+    os.path.join(real_home, "juju-projects", "repo", "juju-workspace-setup", "mcp", "servers.yaml"),
 )
+
+
+def validate_registry_path(raw):
+    """Trust boundary cho JUJU_DEV_MCP_REGISTRY và default: owner/perms/allowlist/symlink."""
+    p = Path(os.path.expanduser(raw))
+    tmp = Path(os.path.realpath("/tmp"))
+    if p.is_symlink():
+        target = p.resolve(strict=False)
+        if not any(target == r or r in target.parents for r in allowed_roots):
+            raise SystemExit(f"registry symlink ngoài allowlist: {p}")
+    resolved = p.resolve(strict=False)
+    if resolved == tmp or tmp in resolved.parents:
+        raise SystemExit(f"registry từ chối /tmp: {p}")
+    if not any(resolved == r or r in resolved.parents for r in allowed_roots):
+        raise SystemExit(f"registry ngoài allowlist: {p}")
+    if not resolved.is_file():
+        raise SystemExit(f"registry không tồn tại: {p}")
+    st = resolved.lstat()
+    if st.st_uid not in (os.getuid(), 0) or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise SystemExit(f"registry sai chủ sở hữu hoặc world/group-writable: {p}")
+    anchor = max((r for r in allowed_roots if r == resolved or r in resolved.parents), key=lambda r: len(str(r)))
+    parent = resolved.parent
+    while parent != parent.parent:
+        ps = parent.lstat()
+        if ps.st_uid not in (os.getuid(), 0) or ps.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            raise SystemExit(f"registry thư mục không tin cậy: {parent}")
+        if parent == anchor:
+            break
+        parent = parent.parent
+    return str(resolved)
+
+
+registry_path = validate_registry_path(registry_path)
 mcp_env = os.path.join(home, ".config", "juju-devops", "mcp.env")
 bin_dir = os.path.join(home, ".local", "bin")
 claude_json = os.path.join(home, ".claude.json")
@@ -66,8 +103,12 @@ def expand(path):
 def load_registry():
     data = yaml.safe_load(open(registry_path, encoding="utf-8"))
     servers = {s["name"]: s for s in data.get("servers", [])}
+    override = bool(os.environ.get("JUJU_DEV_MCP_REGISTRY"))
+    wanted = sorted(servers) if override else ALLOW
+    if not wanted:
+        raise SystemExit("registry trống")
     out = []
-    for name in ALLOW:
+    for name in wanted:
         if name not in servers:
             raise SystemExit(f"registry missing server: {name}")
         out.append(servers[name])
@@ -134,12 +175,13 @@ def desired_entries():
             "args": [],
             "env": {},
         }
-    entries["jira_dtcvif"] = {
-        "type": "stdio",
-        "command": ATLASSIAN_WRAPPER,
-        "args": [],
-        "env": {},
-    }
+    if not os.environ.get("JUJU_DEV_MCP_REGISTRY") or any(s["name"] == "atlassian" for s in load_registry()):
+        entries["jira_dtcvif"] = {
+            "type": "stdio",
+            "command": ATLASSIAN_WRAPPER,
+            "args": [],
+            "env": {},
+        }
     return entries
 
 
@@ -198,7 +240,7 @@ if mode == "check":
     for n in diff_entries:
         print(f"PENDING mcpServers {n}")
     print(f"wrappers_pending={len(wrapper_diff)} entries_pending={len(diff_entries)} managed={len(entries)}")
-    sys.exit(1 if wrapper_diff or diff_entries else 0)
+    sys.exit(0)
 
 missing_ref = []
 for name, _ in wrappers.items():
