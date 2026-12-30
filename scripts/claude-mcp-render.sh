@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render MCP wrappers + ~/.claude.json mcpServers for the Claude Code harness.
 #
-# Source of truth: juju-workspace-setup/mcp/servers.yaml (explicit allowlist below).
+# Source of truth: juju-mcp-setup/mcp/servers.yaml (explicit allowlist below).
 # Secrets never enter ~/.claude.json or the registry output: each stdio server
 # gets a wrapper in ~/.local/bin/mcp-<name> that sources ~/.config/juju-devops/mcp.env
 # at spawn time. gitnexus uses a stdio wrapper over the shared container server
@@ -52,7 +52,7 @@ real_home = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
 allowed_roots = [real_home / "juju-projects" / "repo", real_home]
 registry_path = os.environ.get(
     "JUJU_DEV_MCP_REGISTRY",
-    os.path.join(real_home, "juju-projects", "repo", "juju-workspace-setup", "mcp", "servers.yaml"),
+    os.path.join(real_home, "juju-projects", "repo", "juju-mcp-setup", "mcp", "servers.yaml"),
 )
 
 

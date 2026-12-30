@@ -230,13 +230,13 @@ bản built-in, giữ `pi-mcp-adapter` (đầy đủ hơn: quản qua `mcp.json`
 Xoá dòng đó nếu muốn dùng built-in.
 
 Server MCP toàn cục (GitLab/Redmine/Jira/…) **không** do repo này quản: nguồn duy nhất là
-`repo/juju-workspace-setup/mcp/servers.yaml` + `ak secrets`, render ra `~/.config/mcp/mcp.json`;
+`repo/juju-mcp-setup/mcp/servers.yaml` + `ak secrets`, render ra `~/.config/mcp/mcp.json`;
 `~/.pi/agent/mcp.json` phải rỗng. `JUJU_DEV_MCP_REGISTRY` vẫn là override compat nhưng phải
 qua trust boundary (owner/perms/allowlist, không `/tmp`); secret compat `~/.config/juju-devops/*`
 giữ nguyên. `REDMINE_DANGEROUSLY_ACCEPT_INVALID_CERTS: "1"` đã được Juju sign-off (item 39,
 event `e263`), giữ nguyên. Rotate token và xử lý 401: xem
-[`docs/pi-setup-migration.md`](docs/pi-setup-migration.md#mcp-server-toàn-cục-từ-juju-workspace-setup)
-và `repo/juju-workspace-setup/README.md`.
+[`docs/pi-setup-migration.md`](docs/pi-setup-migration.md#mcp-server-toàn-cục-từ-juju-mcp-setup)
+và `repo/juju-mcp-setup/README.md`.
 
 Phần **không** backup (đều là state/secret theo máy):
 

@@ -87,13 +87,13 @@ cd ~/.pi/agent && node -e "require('child_process').spawnSync(process.execPath,[
 # kỳ vọng: gitnexus: ok, N tools
 ```
 
-## MCP: server toàn cục từ juju-workspace-setup
+## MCP: server toàn cục từ juju-mcp-setup
 
 Các server MCP toàn cục (`gitlab`, `redmine`, `atlassian`, `semble`, `anymd`, `dbhub`
 theo project) **không** nằm trong repo này — nguồn khai báo duy nhất là
-`repo/juju-workspace-setup/mcp/servers.yaml`, giá trị bí mật nằm trong `ak secrets` (backend
+`repo/juju-mcp-setup/mcp/servers.yaml`, giá trị bí mật nằm trong `ak secrets` (backend
 file). Chuỗi release (mọi script ở `$JUJU_WORKSPACE_SETUP`, mặc định
-`~/juju-projects/repo/juju-workspace-setup`):
+`~/juju-projects/repo/juju-mcp-setup`):
 
 ```text
 ak secrets (vault)
