@@ -3,7 +3,7 @@
   "providers": {
     "daohp": {
       "name": "daohp",
-      "baseUrl": "https://omni.daohp.com/v1",
+      "baseUrl": "https://litellm.daohp.com/v1",
       "api": "openai-completions",
       "apiKey": "$DAOHP_API_KEY",
       "authHeader": true,

@@ -14,7 +14,7 @@
 set -euo pipefail
 
 : "${DAOHP_API_KEY:?missing DAOHP_API_KEY}"
-GATEWAY="${LITELLM_URL:-https://omni.daohp.com}"
+GATEWAY="${LITELLM_URL:-https://litellm.daohp.com}"
 OUT="${1:-$HOME/.pi/agent/models.json}"
 STORE="${PI_MODELS_STORE:-$HOME/.pi/agent/models-store.json}"
 TMP="$(mktemp)"; LIVE="$(mktemp)"
@@ -49,7 +49,7 @@ jq -n --slurpfile cur "$OUT" --slurpfile cat "$STORE" --argjson ids "$LIVE_IDS" 
     providers: ($cur[0].providers + {
       daohp: {
         name: "daohp",
-        baseUrl: "https://omni.daohp.com/v1",
+        baseUrl: "https://litellm.daohp.com/v1",
         api: "openai-completions",
         apiKey: "$DAOHP_API_KEY",
         authHeader: true,
